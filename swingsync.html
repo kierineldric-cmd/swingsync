@@ -1,0 +1,3284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwingSync | Tennis forehand feedback</title>
+<meta name="description" content="SwingSync turns a recorded tennis forehand shadow swing into measurable data with AI pose recognition and basic mechanics.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;700&family=IBM+Plex+Mono:wght@400&family=Rethink+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: Workbench (kept order) · genre: modern-minimal · theme: brand · redesign: full
+ * paper: oklch(97.4% 0.005 118) · accent: oklch(86.1% 0.181 118) · display: Rethink Sans · body: Hanken Grotesk · hero: Stage · nav: edge-aligned, wordmark, eight section links and one action · footer: colophon block · signature: the side-on stick figure the Lab draws, labelled with the four things it measures
+ * axes: light/grotesk-sans/chromatic-green · posture: Restrained · job: try, the action in the hero and the nav · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V3 · weakest: V, the kept section order is long and tool-heavy; varied the compositions (rows, steps, band, workbench, index rows, green band) instead of reordering */
+/* Hallmark · reworded h1 "SwingSync" to "Your forehand, measured joint by joint" · 54 and 58 name the old hero; the name moves to the wordmark and the project title to the footer */
+/* Hallmark · waive 84 · no swing clip was supplied, so the running Lab has nothing to draw · the hero figure is the same stick figure the Lab draws over a forehand clip */
+/* Hallmark · reworded "Testing with 10 players: 5 beginners and 5 advanced" to "Ten players, two skill levels" · 19 names the colon title */
+/* Hallmark · reworded "✓ Do" to "Do" and "✕ Avoid" to "Avoid" · 30a names a glyph standing in for an icon */
+/* Hallmark · dropped the eyebrows "Course project", "The problem", "Pipeline", "Recording guide · 拍摄要求", "The Lab", "User test · 用户测试", "Benchmark data", "Method", "Limits and next steps" and the Question and Who labels · 54 names them */
+/* Hallmark · dropped the hero pill row · 58 names the hero; its facts moved to the pipeline section */
+/* Hallmark · dismissed 46a · "100% accuracy" is the page's own warning about a misleading frame split, not a claim */
+/* Hallmark · dismissed 70 · "Done. Swing found" reports a local analysis that really ran in the browser, no form is involved */
+/* Hallmark · answered F7 · the tinted well is one recipe for every read-only box inside a Lab panel, on purpose, so status, stats and empty states read as one family */
+/* Hallmark · waive 28b · the Lab video sits far below the fold and is empty until the visitor picks a clip · a poster would stand in front of the player’s own swing */
+/* Hallmark · waive 39b · Lab, user test and benchmark controls are app UI at 32 to 40px with a 6px hit-target expansion on small buttons · the hero and nav actions stand 48px and 40px as the page's marketing controls */
+/* Hallmark · copy humanized from the facts already on the page; every changed line is listed in the handoff */
+
+/* ==========================================================
+   1. Tokens (the only place a colour or a face is named)
+   ========================================================== */
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 3.6vw + 1rem, 4.5rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.25rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.5rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.3125rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --nav-h: 64px;
+
+  /* brand palette, read from the original page's tokens */
+  --color-paper: oklch(97.4% 0.005 118);       /* #F6F7F3 */
+  --color-paper-2: oklch(94.6% 0.011 122);
+  --color-paper-3: oklch(91.6% 0.013 126);     /* #E1E5DC */
+  --color-surface: oklch(99.2% 0.003 118);
+  --color-ink: oklch(25% 0.029 169);           /* #13261F */
+  --color-ink-2: oklch(34.5% 0.062 162);
+  --color-muted: oklch(46% 0.022 162);         /* #55645C, a step darker */
+  --color-rule: oklch(89.5% 0.013 126);
+  --color-rule-strong: oklch(78% 0.02 140);
+  --color-brand: oklch(34.5% 0.062 162);       /* #14432F, deep court green */
+  --color-brand-hover: oklch(28.9% 0.052 162); /* #0E3323 */
+  --color-brand-ink: oklch(97.4% 0.005 118);
+  --color-accent: oklch(86.1% 0.181 118);      /* #C8E03C, tennis-ball */
+  --color-accent-ink: oklch(25% 0.029 169);
+  --color-accent-soft: oklch(96.2% 0.049 115); /* #F1F7D2 */
+  --color-focus: oklch(50% 0.13 135);
+  --color-stage: oklch(20.4% 0.021 168);       /* #0D1A15, the video stage */
+  --color-stage-ink: oklch(93% 0.02 120);
+  --color-stage-muted: oklch(72% 0.03 150);
+  --color-band-rule: oklch(46% 0.05 160);
+  --color-ok: oklch(46.9% 0.108 152);  --color-ok-bg: oklch(94.9% 0.023 153);
+  --color-warn: oklch(46.2% 0.099 72); --color-warn-bg: oklch(96.1% 0.044 87); --color-warn-line: oklch(88% 0.07 87);
+  --color-err: oklch(42% 0.145 26);    --color-err-bg: oklch(94.3% 0.024 18);
+  --color-sample: oklch(42% 0.08 255); --color-sample-bg: oklch(95% 0.015 255);
+  --color-bar: oklch(73.9% 0.027 158);
+  --color-field-edge: oklch(58% 0.02 150);
+
+  /* canvas colours the script reads through tok() (the original values) */
+  --cv-muted: #55645C; --cv-grid: #E7EBE3; --cv-axis: #C9D0C2; --cv-warn: #7A4E00; --cv-ink: #13261F; --cv-white: #FFFFFF;
+  --cv-swing-band: rgba(200,224,60,0.28); --cv-tip: rgba(19,38,31,0.85);
+  --cv-arm: #C8E03C; --cv-arm-light: #7E9512; --cv-bone-light: rgba(19,38,31,0.25); --cv-bone-dark: rgba(255,255,255,0.45); --cv-halo: rgba(0,0,0,0.55); --cv-halo-2: rgba(0,0,0,0.6);
+  --cv-beginner: #B5541B; --cv-intermediate: #2B5D9E; --cv-advanced: #14432F; --cv-pre: #7A3E8E; --cv-post: #0E7C7B; --cv-clip: #8DA51A;
+
+  --font-display: "Rethink Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --radius-card: 12px; --radius-inner: 8px; --radius-chip: 6px; --radius-input: 8px; --radius-pill: 999px; --rule-hair: 1px;
+  --tracking-display: -0.025em;
+  --display-weight: 700;
+
+  /* old names, kept so nothing the script reads changes */
+  --bg: var(--color-paper); --surface: var(--color-surface); --surface-2: var(--color-paper-2);
+  --ink: var(--color-ink); --muted: var(--color-muted); --line: var(--color-rule);
+  --brand: var(--color-brand); --accent: var(--color-accent); --accent-soft: var(--color-accent-soft);
+  --ok: var(--color-ok); --ok-bg: var(--color-ok-bg); --warn: var(--color-warn); --warn-bg: var(--color-warn-bg); --err: var(--color-err); --err-bg: var(--color-err-bg);
+  --font: var(--font-body); --mono: var(--font-outlier);
+}
+
+/* ==========================================================
+   2. Base
+   ========================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + var(--space-lg)); scrollbar-color: var(--color-muted) var(--color-paper); }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.6; -webkit-font-smoothing: antialiased; caret-color: var(--color-brand); }
+::selection { background: var(--color-accent-soft); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+a { color: var(--color-brand); text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+a:hover { text-decoration-thickness: 2px; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-synthesis: none; letter-spacing: var(--tracking-display); overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+h1 { max-width: 14ch; font-size: var(--text-display); line-height: 1.02; }
+h2 { max-width: 22ch; font-size: var(--text-section); line-height: 1.06; }
+h3 { max-width: 40ch; font-size: var(--text-title); line-height: 1.2; letter-spacing: -0.015em; }
+h4 { font-size: var(--text-md); line-height: 1.3; letter-spacing: -0.01em; }
+p { margin: 0; text-wrap: pretty; }
+p:not([class]) { max-width: 65ch; }
+.lead { font-size: var(--text-lead); line-height: 1.5; max-width: 54ch; color: var(--color-muted); }
+img, video, canvas { max-width: 100%; display: block; }
+svg { display: block; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; }
+b, strong { font-weight: 700; }
+.container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+.muted { color: var(--color-muted); }
+.small { font-size: var(--text-sm); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.zh { font-family: var(--font-body); font-weight: 400; color: var(--color-muted); font-size: 0.8em; margin-left: var(--space-2xs); letter-spacing: 0; }
+
+/* ==========================================================
+   3. Controls, eight states
+   ========================================================== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 40px; padding: 0 var(--space-md); border: 1px solid var(--color-brand); border-radius: var(--radius-input); background: var(--color-brand); color: var(--color-brand-ink); font-size: var(--text-sm); font-weight: 700; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.btn:hover { background: var(--color-brand-hover); border-color: var(--color-brand-hover); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn.secondary, .btn.ghost { background: transparent; color: var(--color-brand); border-color: var(--color-field-edge); }
+.btn.ghost { color: var(--color-ink); }
+.btn.secondary:hover, .btn.ghost:hover { background: var(--color-paper-2); border-color: var(--color-brand); }
+.btn.secondary:disabled:hover, .btn.ghost:disabled:hover, .btn:disabled:hover { background: inherit; }
+.btn.small { position: relative; min-height: 32px; padding: 0 var(--space-sm); font-size: var(--text-xs); }
+.btn.small::after { content: ""; position: absolute; inset: -6px; }
+.btn.large { min-height: 48px; padding: 0 var(--space-lg); font-size: var(--text-md); }
+.btn-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
+
+label.field { display: flex; flex-direction: column; gap: var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
+label.field.inline { flex-direction: row; align-items: center; gap: var(--space-xs); }
+label.field.grow { flex: 1; min-width: 140px; }
+select, input[type=text], input[type=number] { font-size: var(--text-sm); color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-field-edge); border-radius: var(--radius-input); padding: 0 var(--space-sm); min-height: 40px; font-variant-numeric: tabular-nums; transition: border-color var(--dur-short) var(--ease-out); }
+select:hover, input[type=text]:hover, input[type=number]:hover { border-color: var(--color-muted); }
+select:focus-visible, input[type=text]:focus-visible, input[type=number]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; }
+select:disabled, input:disabled { opacity: 0.55; cursor: not-allowed; }
+input[type=range] { width: 100%; accent-color: var(--color-brand); }
+input[type=range]:focus-visible, input[type=checkbox]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.check { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); color: var(--color-ink); cursor: pointer; }
+.check input { accent-color: var(--color-brand); width: 16px; height: 16px; }
+
+/* ==========================================================
+   4. Nav
+   ========================================================== */
+.nav { position: sticky; top: 0; z-index: var(--z-sticky-nav); background: var(--color-paper); border-bottom: 1px solid var(--color-rule); }
+.nav .container { display: flex; align-items: center; gap: var(--space-lg); height: var(--nav-h); }
+.brand { display: inline-flex; align-items: center; gap: var(--space-xs); font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); letter-spacing: -0.02em; color: var(--color-ink); text-decoration: none; flex-shrink: 0; }
+.brand svg { width: 22px; height: 22px; flex-shrink: 0; }
+.ball-fill { fill: var(--color-accent); stroke: var(--color-brand); stroke-width: 1.5; }
+.ball-seam { fill: none; stroke: var(--color-brand); stroke-width: 1.5; }
+.nav-links { display: flex; gap: var(--space-3xs); list-style: none; margin: 0 0 0 auto; padding: 0; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a { display: block; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-input); text-decoration: none; color: var(--color-muted); font-size: var(--text-sm); white-space: nowrap; transition: color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.nav-links a:hover { color: var(--color-ink); background: var(--color-paper-2); }
+.nav-links a:active { background: var(--color-paper-3); }
+.nav .btn { flex-shrink: 0; }
+
+/* ==========================================================
+   5. Hero: Stage, text on five columns, the figure on seven
+   ========================================================== */
+.hero { min-height: calc(100svh - var(--nav-h)); display: flex; align-items: center; padding-block: var(--space-xl) var(--space-2xl); }
+.intro-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: center; }
+.intro { display: flex; flex-direction: column; gap: var(--space-lg); }
+.intro .lead { max-width: 34ch; color: var(--color-ink); }
+.intro .btn-row { margin-top: var(--space-xs); }
+.signature { margin: 0; }
+.signature svg { width: 100%; height: auto; border-radius: var(--radius-card); background: var(--color-stage); color: var(--color-stage-ink); }
+.signature figcaption { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+.fig-bg { fill: var(--color-stage); }
+.fig-ground { stroke: var(--color-band-rule); stroke-width: 2; }
+.fig-body { stroke: var(--color-stage-ink); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.fig-head { stroke: var(--color-stage-ink); stroke-width: 6; fill: none; }
+.fig-arm { stroke: var(--color-accent); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.fig-racket { stroke: var(--color-accent); stroke-width: 4; fill: none; }
+.fig-joint { fill: var(--color-stage); stroke: var(--color-accent); stroke-width: 3; }
+.fig-arc { stroke: var(--color-accent); stroke-width: 2.5; fill: none; }
+.fig-guide { stroke: var(--color-stage-muted); stroke-width: 1.5; stroke-dasharray: 5 6; fill: none; }
+.fig-trail { stroke: var(--color-accent); stroke-width: 2.5; stroke-dasharray: 2 9; stroke-linecap: round; fill: none; opacity: 0.7; }
+.fig-lead { stroke: var(--color-stage-muted); stroke-width: 1.2; fill: none; }
+.fig-label { fill: var(--color-stage-ink); font-family: var(--font-body); font-size: 17px; font-weight: 700; }
+.fig-note { fill: var(--color-stage-muted); font-family: var(--font-body); font-size: 14px; }
+
+/* ==========================================================
+   6. Sections
+   ========================================================== */
+.section { padding-block: var(--section-gap); }
+.section.tight { padding-block: var(--section-gap-s); }
+.section.ruled { border-top: 1px solid var(--color-rule); }
+.band { background: var(--color-paper-2); padding-block: var(--section-gap-s); }
+.head { display: flex; flex-direction: column; gap: var(--space-md); margin-bottom: var(--space-2xl); }
+.head.split { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: var(--gap-columns); align-items: end; }
+
+/* problem: head beside three rows */
+.problem { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap-columns); align-items: start; }
+.problem .head { margin-bottom: 0; position: sticky; top: calc(var(--nav-h) + var(--space-xl)); }
+.qrows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-ink); }
+.qrows li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gap-columns); padding-block: var(--space-xl); border-bottom: 1px solid var(--color-rule); }
+.qrows h3 { font-size: var(--text-xl); }
+.qrows p { color: var(--color-muted); }
+
+/* pipeline: a real ordered list */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); counter-reset: step; }
+.steps li { counter-increment: step; display: flex; flex-direction: column; gap: var(--space-sm); padding-top: var(--space-lg); border-top: 2px solid var(--color-brand); }
+.steps li::before { content: counter(step); font-family: var(--font-display); font-weight: 700; font-size: var(--text-display-s); line-height: 1; letter-spacing: -0.03em; color: var(--color-brand); margin-bottom: var(--space-xs); font-variant-numeric: tabular-nums; }
+.steps p { color: var(--color-muted); }
+.facts { list-style: none; margin: var(--space-2xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); }
+.facts li { padding: var(--space-md) 0; border-top: 1px solid var(--color-rule); font-weight: 700; }
+.facts li span { display: block; font-weight: 400; color: var(--color-muted); font-size: var(--text-sm); }
+
+/* recording guide */
+.guide-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap-columns); }
+.guide-grid figure { margin: 0; display: flex; flex-direction: column; gap: var(--space-sm); }
+.guide-grid h3 { font-size: var(--text-lg); }
+.diagram { width: 100%; height: auto; display: block; border-radius: var(--radius-card); background: var(--color-surface); }
+.diagram text { font-family: var(--font-body); font-size: 13px; fill: var(--color-ink); }
+.diagram .mut { fill: var(--color-muted); font-size: 12px; }
+.d-frame { fill: var(--color-surface); stroke: var(--color-rule); }
+.d-net { stroke: var(--color-bar); stroke-width: 3; stroke-dasharray: 6 5; }
+.d-player { fill: var(--color-accent); stroke: var(--color-brand); stroke-width: 2; }
+.d-line { stroke: var(--color-brand); stroke-width: 2; }
+.d-measure { stroke: var(--color-warn); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.diagram .d-measure-t { fill: var(--color-warn); font-weight: 700; }
+.d-cam { fill: var(--color-brand); }
+.d-lens { fill: var(--color-accent); }
+.d-cone { fill: var(--color-brand); opacity: 0.35; }
+.d-arrowhead { fill: var(--color-brand); }
+.d-screen { fill: var(--color-stage); }
+.d-screen-edge { fill: none; stroke: var(--color-accent); stroke-width: 2; }
+.d-body { stroke: var(--color-stage-ink); stroke-width: 4; stroke-linecap: round; fill: none; }
+.d-arm { stroke: var(--color-accent); stroke-width: 5; stroke-linecap: round; fill: none; }
+.d-margin { stroke: var(--color-accent-soft); stroke-dasharray: 3 3; }
+.diagram .d-margin-t { fill: var(--color-accent-soft); font-size: 12px; }
+.diagram .bold { font-weight: 700; }
+.dodont { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap-columns); margin-top: var(--space-2xl); }
+.dodont > div { padding-top: var(--space-lg); border-top: 2px solid var(--color-ok); }
+.dodont > div.avoid { border-top-color: var(--color-err); }
+.dodont h3 { font-size: var(--text-lg); margin-bottom: var(--space-md); }
+.guide-list { margin: 0; padding-left: var(--space-md); display: flex; flex-direction: column; gap: var(--space-sm); color: var(--color-muted); }
+.guide-list b { color: var(--color-ink); }
+
+/* ==========================================================
+   7. The Lab and other working areas
+   ========================================================== */
+.panel { background: var(--color-surface); border: 1px solid var(--color-rule); border-radius: var(--radius-card); min-width: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--color-rule); flex-wrap: wrap; }
+.panel-head h3 { margin: 0; font-size: var(--text-lg); letter-spacing: -0.01em; }
+.panel-body { padding: var(--space-lg); }
+.stack { display: flex; flex-direction: column; gap: var(--space-lg); }
+.gap-top { margin-top: var(--space-lg); }
+.note { margin-top: var(--space-sm); }
+
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-md); }
+.lab-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: var(--space-lg); align-items: start; margin-top: var(--space-lg); }
+.lab-wide { margin-top: var(--space-lg); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg); }
+.lab-wide.flush { margin-top: 0; }
+
+.dropzone { border: 1.5px dashed var(--color-rule-strong); border-radius: var(--radius-inner); padding: var(--space-lg); text-align: center; background: var(--color-paper); transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.dropzone.drag { border-color: var(--color-brand); background: var(--color-accent-soft); }
+.dropzone p { margin: var(--space-2xs) 0; }
+
+.stage { position: relative; margin: var(--space-md) auto 0; background: var(--color-stage); border-radius: var(--radius-inner); overflow: hidden; width: 100%; aspect-ratio: 16/9; }
+.stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage video { object-fit: contain; }
+.stage.figure-only { background: var(--color-paper); outline: 1px solid var(--color-rule); }
+.stage.figure-only video { visibility: hidden; }
+.stage-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--color-stage-muted); font-size: var(--text-sm); text-align: center; padding: var(--space-lg); }
+.stage.figure-only .stage-empty { color: var(--color-muted); }
+
+.controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-sm); align-items: center; margin-top: var(--space-sm); }
+.time { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); min-width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+.controls-2 { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: flex-end; margin-top: var(--space-md); }
+.controls-2.flush { margin-top: 0; }
+
+.status { margin-top: var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-inner); font-size: var(--text-sm); background: var(--color-paper-2); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.status.ok { background: var(--color-ok-bg); color: var(--color-ok); }
+.status.warn { background: var(--color-warn-bg); color: var(--color-warn); }
+.status.err { background: var(--color-err-bg); color: var(--color-err); }
+.progress { height: 6px; border-radius: var(--radius-chip); background: var(--color-paper-3); overflow: hidden; margin-top: var(--space-xs); display: none; }
+.progress > div { height: 100%; width: 0; background: var(--color-brand); }
+
+.live { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
+.stat { border-radius: var(--radius-inner); padding: var(--space-sm) var(--space-md); background: var(--color-paper-2); }
+.stat .k { font-size: var(--text-xs); color: var(--color-muted); }
+.stat .v { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.stat.hl { background: var(--color-accent-soft); }
+.stat.wide { margin-top: var(--space-xs); }
+.phase { display: inline-block; font-size: var(--text-xs); font-weight: 700; padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-chip); background: var(--color-paper-2); color: var(--color-muted); }
+.phase.in { background: var(--color-accent); color: var(--color-accent-ink); }
+
+.quality { display: flex; align-items: center; gap: var(--space-sm); margin-top: var(--space-md); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.qbar { flex: 1; height: 8px; border-radius: var(--radius-chip); background: var(--color-paper-3); overflow: hidden; }
+.qbar > div { height: 100%; background: var(--color-brand); width: 0; }
+
+table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+th, td { text-align: left; padding: var(--space-xs) var(--space-sm); border-bottom: 1px solid var(--color-rule); vertical-align: middle; }
+th { font-size: var(--text-xs); color: var(--color-muted); font-weight: 700; background: var(--color-surface); white-space: nowrap; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.table-wrap { overflow: auto; background: var(--color-surface); }
+.table-wrap.tall { max-height: 420px; }
+.badge { display: inline-flex; align-items: center; gap: var(--space-2xs); font-size: var(--text-xs); font-weight: 700; padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-chip); white-space: nowrap; }
+.badge.ok { background: var(--color-ok-bg); color: var(--color-ok); }
+.badge.chk { background: var(--color-warn-bg); color: var(--color-warn); }
+.badge.na { background: var(--color-paper-2); color: var(--color-muted); }
+.tag { font-size: var(--text-xs); padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-chip); background: var(--color-paper-2); color: var(--color-muted); white-space: nowrap; }
+.tag.sample { background: var(--color-sample-bg); color: var(--color-sample); }
+
+.chart-box h4 { margin: 0 0 var(--space-xs); font-size: var(--text-sm); }
+.chart { width: 100%; height: 240px; border-radius: var(--radius-inner); background: var(--color-surface); outline: 1px solid var(--color-rule); }
+.chart.tall { height: 300px; }
+
+.feedback { background: var(--color-paper-2); border-radius: var(--radius-inner); padding: var(--space-md); margin-top: var(--space-md); }
+.feedback ol { margin: var(--space-2xs) 0 0; padding-left: var(--space-lg); }
+.feedback li { margin-bottom: var(--space-sm); }
+.feedback li:last-child { margin-bottom: 0; }
+.feedback .m { font-weight: 700; }
+
+.level { margin-top: var(--space-md); }
+.level-card { border-radius: var(--radius-inner); padding: var(--space-md); background: var(--color-paper-2); }
+.level-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 48px; gap: var(--space-sm); align-items: center; font-size: var(--text-sm); margin-top: var(--space-xs); font-variant-numeric: tabular-nums; }
+.level-bar { height: 10px; border-radius: var(--radius-chip); background: var(--color-paper-3); overflow: hidden; }
+.level-bar > div { height: 100%; background: var(--color-bar); }
+.level-row.top .level-bar > div { background: var(--color-brand); }
+.level-row.top { font-weight: 700; }
+.export-lm { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); }
+.export-lm p { margin: var(--space-2xs) 0 var(--space-sm); }
+.empty { padding: var(--space-lg); text-align: center; color: var(--color-muted); font-size: var(--text-sm); background: var(--color-paper-2); border-radius: var(--radius-inner); }
+.tips { font-size: var(--text-sm); color: var(--color-muted); margin: var(--space-md) 0 0; padding-left: var(--space-md); }
+.tips li { margin-bottom: var(--space-2xs); }
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-md) 0; }
+.chips.flush { margin-top: 0; }
+.chip { font-size: var(--text-sm); padding: var(--space-2xs) var(--space-sm); border-radius: var(--radius-chip); background: var(--color-paper-2); }
+.chip b { font-variant-numeric: tabular-nums; }
+.bench-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); margin-top: var(--space-lg); }
+.toolbar { margin-top: var(--space-lg); }
+
+ul.clean { margin: 0; padding-left: var(--space-md); }
+ul.clean li, ol.clean li { margin-bottom: var(--space-xs); }
+ol.clean { margin: 0; padding-left: var(--space-lg); }
+
+.checklist { list-style: none; padding: 0; margin: 0; }
+.checklist li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-xs) 0; border-bottom: 1px solid var(--color-rule); font-size: var(--text-sm); }
+.checklist li:last-child { border-bottom: 0; }
+.checklist .lbl { font-weight: 700; color: var(--color-ink); }
+.ck { width: 22px; height: 22px; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; font-size: var(--text-xs); font-weight: 700; }
+.ck.ok { background: var(--color-ok-bg); color: var(--color-ok); }
+.ck.warn { background: var(--color-warn-bg); color: var(--color-warn); }
+.ck.err { background: var(--color-err-bg); color: var(--color-err); }
+
+/* coach */
+.coach-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-lg); align-items: center; }
+.score-ring { --p: 0; width: 104px; height: 104px; border-radius: var(--radius-pill); background: conic-gradient(var(--color-brand) calc(var(--p) * 1%), var(--color-paper-3) 0); display: flex; align-items: center; justify-content: center; position: relative; }
+.score-ring::before { content: ""; position: absolute; inset: 10px; border-radius: var(--radius-pill); background: var(--color-surface); }
+.score-ring span { position: relative; text-align: center; line-height: 1.1; }
+.score-ring b { display: block; font-family: var(--font-display); font-size: var(--text-2xl); font-variant-numeric: tabular-nums; }
+.score-ring small { color: var(--color-muted); font-size: var(--text-xs); }
+.coach-verdict { font-size: var(--text-lg); margin: var(--space-2xs) 0 var(--space-xs); }
+.coach h4 { margin: var(--space-lg) 0 var(--space-xs); font-size: var(--text-md); }
+.strengths { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.strengths li { background: var(--color-ok-bg); color: var(--color-ok); border-radius: var(--radius-chip); padding: var(--space-2xs) var(--space-sm); font-size: var(--text-sm); font-weight: 700; }
+.fix { padding: var(--space-md) 0; border-top: 1px solid var(--color-rule); }
+.fix-head { display: flex; justify-content: space-between; gap: var(--space-sm); align-items: flex-start; flex-wrap: wrap; }
+.fix-head strong { font-size: var(--text-md); }
+.prio { display: inline-block; font-size: var(--text-xs); font-weight: 700; padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-chip); background: var(--color-accent); color: var(--color-accent-ink); margin-right: var(--space-xs); vertical-align: 1px; }
+.fix dl { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: var(--space-xs) var(--space-md); margin: var(--space-sm) 0 0; font-size: var(--text-sm); }
+.fix dt { font-size: var(--text-sm); color: var(--color-muted); }
+.fix dd { margin: 0; }
+.cue { font-weight: 700; color: var(--color-brand); font-size: var(--text-md); }
+.plan { margin: 0; padding-left: var(--space-lg); }
+.plan li { margin-bottom: var(--space-xs); }
+.progress-note { margin-top: var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-inner); background: var(--color-accent-soft); font-size: var(--text-sm); }
+
+/* user test */
+.protocol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); margin-bottom: var(--space-2xl); }
+.protocol > div { padding-top: var(--space-lg); border-top: 1px solid var(--color-ink); display: flex; flex-direction: column; gap: var(--space-md); }
+.protocol h3 { font-size: var(--text-lg); }
+.protocol .muted li b { color: var(--color-ink); }
+.survey .likert { border: 0; margin: 0; padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule); }
+.survey .likert legend { padding: 0; font-size: var(--text-sm); margin-bottom: var(--space-xs); color: var(--color-ink); }
+.survey .opts { display: flex; gap: var(--space-xs); flex-wrap: wrap; align-items: center; }
+.survey .opts label { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 36px; border: 1px solid var(--color-field-edge); border-radius: var(--radius-input); cursor: pointer; font-size: var(--text-sm); background: var(--color-surface); transition: background-color var(--dur-micro) var(--ease-out); }
+.survey .opts label:hover { background: var(--color-paper-2); }
+.survey .opts input { position: absolute; opacity: 0; pointer-events: none; }
+.survey .opts label:has(input:checked) { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-brand-ink); font-weight: 700; }
+.survey .opts label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.survey .ends { font-size: var(--text-xs); color: var(--color-muted); }
+.survey .field { margin-top: var(--space-sm); }
+.study-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg); margin-top: var(--space-lg); }
+.summary-line { font-size: var(--text-md); margin: 0 0 var(--space-sm); }
+
+/* ==========================================================
+   8. Method: index rows
+   ========================================================== */
+.mrows { border-top: 1px solid var(--color-ink); }
+.mrow { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--gap-columns); padding-block: var(--space-xl); border-bottom: 1px solid var(--color-rule); }
+.mrow h3 { font-size: var(--text-xl); }
+.mrow .body { display: flex; flex-direction: column; gap: var(--space-sm); color: var(--color-muted); max-width: 72ch; }
+.formula { font-family: var(--font-outlier); font-size: var(--text-sm); color: var(--color-ink); background: var(--color-paper-2); border-radius: var(--radius-inner); padding: var(--space-sm) var(--space-md); overflow-x: auto; white-space: nowrap; }
+.footnote { margin-top: var(--space-lg); font-size: var(--text-sm); color: var(--color-muted); }
+
+/* ==========================================================
+   9. Limits: a green band
+   ========================================================== */
+.limits { background: var(--color-brand); color: var(--color-brand-ink); padding-block: var(--section-gap-s); }
+.limits-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap-columns); align-items: start; }
+.limits h2 { color: var(--color-brand-ink); }
+.limits-list { list-style: none; margin: 0; padding: 0; }
+.limits-list li { padding-block: var(--space-lg); border-top: 1px solid var(--color-band-rule); display: flex; flex-direction: column; gap: var(--space-xs); }
+.limits-list li:first-child { padding-top: 0; border-top: 0; }
+.limits-list h3 { color: var(--color-accent); font-size: var(--text-lg); }
+.limits-list p { color: var(--color-brand-ink); max-width: 62ch; }
+
+/* ==========================================================
+   10. Footer: a colophon block
+   ========================================================== */
+footer { padding-block: var(--space-3xl) var(--space-2xl); }
+.colophon { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap-columns); align-items: start; }
+.colophon .brand { font-size: var(--text-2xl); }
+.colophon .brand svg { width: 32px; height: 32px; }
+.colophon p { color: var(--color-muted); font-size: var(--text-sm); }
+.colophon .title { color: var(--color-ink); font-size: var(--text-md); font-weight: 700; margin-bottom: var(--space-xs); }
+.foot-links { list-style: none; margin: var(--space-lg) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); font-size: var(--text-sm); }
+.foot-links a { color: var(--color-ink); white-space: nowrap; }
+
+/* ==========================================================
+   11. Responsive
+   ========================================================== */
+@media (max-width: 75rem) {
+  .nav .btn { display: none; }
+}
+@media (max-width: 60rem) {
+  :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; }
+  .hero { min-height: 0; }
+  .intro-grid, .problem, .head.split, .limits-grid, .colophon { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-xl); }
+  .problem .head { position: static; }
+  .lab-grid, .lab-wide, .guide-grid, .dodont, .study-grid, .protocol, .steps, .facts { grid-template-columns: minmax(0, 1fr); }
+  .mrow, .qrows li { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+}
+@media (max-width: 40rem) {
+  :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; }
+  .brand span.txt { display: none; }
+  .nav-links a { padding: var(--space-xs); }
+  .fix dl { grid-template-columns: minmax(0, 1fr); gap: var(--space-3xs) 0; }
+  .fix dd { margin-bottom: var(--space-xs); }
+  .coach-head { grid-template-columns: minmax(0, 1fr); }
+  .controls { grid-template-columns: auto minmax(0, 1fr); }
+  .time { grid-column: 1 / -1; text-align: left; }
+  .chart { height: 210px; }
+  .panel-body { padding: var(--space-md); }
+  .panel-head { padding: var(--space-sm) var(--space-md); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= NAV ======================= -->
+<nav class="nav" aria-label="Main">
+  <div class="container">
+    <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="ball-fill" cx="12" cy="12" r="10"/><path class="ball-seam" d="M4.5 5.5c3.5 3 3.5 10 0 13M19.5 5.5c-3.5 3-3.5 10 0 13"/></svg><span class="txt">SwingSync</span></a>
+    <ul class="nav-links">
+      <li><a href="#problem">Problem</a></li>
+      <li><a href="#pipeline">How it works</a></li>
+      <li><a href="#guide">Filming guide</a></li>
+      <li><a href="#lab">Lab &amp; Coach</a></li>
+      <li><a href="#study">User test</a></li>
+      <li><a href="#benchmark">Benchmark</a></li>
+      <li><a href="#method">Method</a></li>
+      <li><a href="#limits">Limits</a></li>
+    </ul>
+    <a class="btn" href="#lab">Analyse a swing</a>
+  </div>
+</nav>
+
+<main id="top">
+
+<!-- ======================= HERO ======================= -->
+<header class="hero">
+  <div class="container intro-grid">
+    <div class="intro">
+      <h1>Your forehand, measured joint by joint</h1>
+      <p class="lead">Film one shadow swing and get the fixes that matter most.</p>
+      <div class="btn-row">
+        <a class="btn large" href="#lab">Analyse a swing</a>
+        <a class="btn large secondary" href="#guide">How to film it</a>
+      </div>
+    </div>
+    <figure class="signature">
+      <svg viewBox="0 0 700 520" role="img" aria-label="Diagram of what SwingSync measures: a side-on stick figure at contact, with the elbow angle, knee bend, trunk lean and the wrist's path marked.">
+        <rect class="fig-bg" x="0" y="0" width="700" height="520"/>
+        <line class="fig-ground" x1="60" y1="462" x2="640" y2="462"/>
+        <!-- wrist path -->
+        <path class="fig-trail" d="M190 330 Q 320 318 430 228 T 540 96"/>
+        <!-- trunk lean guide -->
+        <line class="fig-guide" x1="285" y1="268" x2="285" y2="120"/>
+        <!-- body -->
+        <circle class="fig-head" cx="312" cy="108" r="22"/>
+        <polyline class="fig-body" points="305,150 285,265"/>
+        <polyline class="fig-body" points="285,265 245,355 225,455"/>
+        <polyline class="fig-body" points="285,265 345,350 365,455"/>
+        <polyline class="fig-body" points="305,150 262,196 238,170"/>
+        <!-- hitting arm and racket -->
+        <polyline class="fig-arm" points="305,150 360,215 430,225"/>
+        <line class="fig-racket" x1="430" y1="225" x2="505" y2="205"/>
+        <ellipse class="fig-racket" cx="540" cy="196" rx="38" ry="22" transform="rotate(-15 540 196)"/>
+        <!-- angle arcs -->
+        <path class="fig-arc" d="M341.9 193.6 A 28 28 0 0 1 387.7 219"/>
+        <path class="fig-arc" d="M349.9 375.5 A 26 26 0 0 1 330 328.8"/>
+        <path class="fig-arc" d="M285 205 A 60 60 0 0 1 295.3 205.9"/>
+        <!-- joints -->
+        <circle class="fig-joint" cx="305" cy="150" r="6"/>
+        <circle class="fig-joint" cx="360" cy="215" r="6"/>
+        <circle class="fig-joint" cx="430" cy="225" r="6"/>
+        <circle class="fig-joint" cx="285" cy="265" r="6"/>
+        <circle class="fig-joint" cx="245" cy="355" r="6"/>
+        <circle class="fig-joint" cx="345" cy="350" r="6"/>
+        <circle class="fig-joint" cx="225" cy="455" r="6"/>
+        <circle class="fig-joint" cx="365" cy="455" r="6"/>
+        <!-- labels -->
+        <polyline class="fig-lead" points="380,236 420,290 470,290"/>
+        <text class="fig-label" x="478" y="296">Elbow angle</text>
+        <polyline class="fig-lead" points="356,378 420,410 470,410"/>
+        <text class="fig-label" x="478" y="416">Knee bend</text>
+        <polyline class="fig-lead" points="282,200 230,200 180,200"/>
+        <text class="fig-label" x="80" y="206">Trunk lean</text>
+        <polyline class="fig-lead" points="520,120 560,80 590,80"/>
+        <text class="fig-label" x="560" y="68">Wrist speed</text>
+        <text class="fig-note" x="60" y="500">Side-on view, swinging arm in yellow</text>
+      </svg>
+      <figcaption>What the Lab draws over your clip: 33 body key points per frame. The video stays on your device.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<!-- ======================= PROBLEM ======================= -->
+<section id="problem" class="section">
+  <div class="container problem">
+    <div class="head">
+      <h2>Beginners cannot see their own forehand</h2>
+      <p class="lead">Most AI tools can tell you a movement is “off”. Few say where, how to fix it, or whether practice helped.</p>
+    </div>
+    <ul class="qrows">
+      <li>
+        <h3>Where is the problem?</h3>
+        <p>SwingSync measures each joint, so “bad swing” becomes “your knees bend 25° less than the benchmark”.</p>
+      </li>
+      <li>
+        <h3>How to adjust?</h3>
+        <p>The biggest gaps turn into short suggestions based on simple mechanics, like weight transfer and the kinetic chain.</p>
+      </li>
+      <li>
+        <h3>Did it improve?</h3>
+        <p>Save swings before and after practice and compare both against the same benchmark.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================= PIPELINE ======================= -->
+<section id="pipeline" class="section ruled tight">
+  <div class="container">
+    <div class="head">
+      <h2>Three steps from video to feedback</h2>
+    </div>
+    <ol class="steps">
+      <li>
+        <h3>Record</h3>
+        <p>Film one forehand shadow swing (no ball) side-on, as the <a href="#guide">recording guide</a> shows. Enter your height and upload the clip.</p>
+      </li>
+      <li>
+        <h3>Extract</h3>
+        <p>MediaPipe Pose finds 33 body key points in every frame. SwingSync draws a stick figure and works out joint angles and wrist speed.</p>
+      </li>
+      <li>
+        <h3>Coach</h3>
+        <p>Your numbers are compared with the next level up. The biggest gaps become a plan: what to fix first and why, with a cue, a drill and a target for next time.</p>
+      </li>
+    </ol>
+    <ul class="facts">
+      <li>Runs in your browser<span>Nothing to install.</span></li>
+      <li>Videos never leave your device<span>Only the numbers are saved.</span></li>
+      <li>Calibrated to your height<span>Speeds in m/s, distances in cm.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================= RECORDING GUIDE ======================= -->
+<section id="guide" class="band">
+  <div class="container">
+    <div class="head split">
+      <h2>How to film your swing</h2>
+      <p class="lead">Film side-on at waist height with your whole body in frame. That view gives the most accurate joint angles, and the Lab checks every clip against it.</p>
+    </div>
+
+    <div class="guide-grid">
+      <figure>
+        <h3>Camera position, seen from above</h3>
+        <svg class="diagram" viewBox="0 0 420 312" role="img" aria-label="Top-down diagram: the player faces the net on the right; the camera stands 3 to 4 metres away on the player's hitting-arm side, at 90 degrees to the hitting direction.">
+          <rect class="d-frame" x="1" y="1" width="418" height="310" rx="12"/>
+          <line class="d-net" x1="372" y1="20" x2="372" y2="280"/>
+          <text x="364" y="38" text-anchor="end" class="mut">net</text>
+          <circle class="d-player" cx="170" cy="92" r="20"/>
+          <text x="170" y="97" text-anchor="middle" class="bold">You</text>
+          <line class="d-line" x1="194" y1="92" x2="300" y2="92" marker-end="url(#arr)"/>
+          <text x="248" y="82" text-anchor="middle" class="mut">hitting direction</text>
+          <line class="d-measure" x1="170" y1="118" x2="170" y2="218"/>
+          <text x="180" y="172" class="d-measure-t">3 to 4 m</text>
+          <rect class="d-cam" x="150" y="224" width="40" height="26" rx="5"/>
+          <circle class="d-lens" cx="170" cy="237" r="7"/>
+          <polygon class="d-cone" points="158,224 182,224 170,206"/>
+          <text x="170" y="272" text-anchor="middle" class="bold">Camera at waist height (≈1 m)</text>
+          <text x="26" y="150" class="mut">Right-handed: camera on</text>
+          <text x="26" y="166" class="mut">your right side.</text>
+          <text x="26" y="186" class="mut">Left-handed: on your left.</text>
+          <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-arrowhead" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+        </svg>
+      </figure>
+      <figure>
+        <h3>What the camera should see</h3>
+        <svg class="diagram" viewBox="0 0 420 312" role="img" aria-label="Landscape frame showing a side-on player who fills about two thirds of the frame height, with space above the head, below the feet and on the hitting side.">
+          <rect class="d-frame" x="1" y="1" width="418" height="310" rx="12"/>
+          <rect class="d-screen" x="40" y="20" width="340" height="232" rx="8"/>
+          <rect class="d-screen-edge" x="40" y="20" width="340" height="232" rx="8"/>
+          <g class="d-body">
+            <circle cx="200" cy="72" r="13"/>
+            <line x1="200" y1="86" x2="196" y2="150"/>
+            <line x1="196" y1="150" x2="178" y2="190"/><line x1="178" y1="190" x2="172" y2="226"/>
+            <line x1="196" y1="150" x2="220" y2="188"/><line x1="220" y1="188" x2="228" y2="226"/>
+          </g>
+          <g class="d-arm">
+            <line x1="199" y1="98" x2="230" y2="118"/><line x1="230" y1="118" x2="262" y2="108"/>
+            <line x1="262" y1="108" x2="300" y2="84"/>
+          </g>
+          <line class="d-margin" x1="350" y1="26" x2="350" y2="56"/>
+          <line class="d-margin" x1="350" y1="228" x2="350" y2="246"/>
+          <text x="210" y="276" text-anchor="middle" class="mut">Whole body and racket in frame; you fill 60 to 80% of the height</text>
+          <text x="210" y="294" text-anchor="middle" class="mut">Leave space above your head, below your feet, on the hitting side</text>
+          <text x="210" y="44" class="d-margin-t">space above head</text>
+          <text x="236" y="244" class="d-margin-t">feet visible</text>
+        </svg>
+      </figure>
+    </div>
+
+    <div class="dodont">
+      <div>
+        <h3>Do</h3>
+        <ul class="guide-list">
+          <li><b>Film side-on, at 90° to your hitting direction,</b> from your hitting-arm side. Point the lens at your hips.</li>
+          <li><b>Stand 3 to 4 m away, camera level at waist height (about 1 m).</b> Use a tripod or lean the phone on something stable.</li>
+          <li><b>Hold the phone landscape</b> and record at 30 frames per second or more. 60 fps is better if your phone has it.</li>
+          <li><b>Keep your whole body in frame the whole time,</b> feet and racket included, with some space around you.</li>
+          <li><b>Use even light from the front or side,</b> a plain background, and fitted clothes that stand out against it.</li>
+          <li><b>Record one swing per clip:</b> stand still in the ready position for 1 second, make one full shadow swing, hold the finish for 1 second. 3 to 10 s in total.</li>
+        </ul>
+      </div>
+      <div class="avoid">
+        <h3>Avoid</h3>
+        <ul class="guide-list">
+          <li><b>Filming from the front or behind.</b> Elbow and knee angles then point at the camera and can’t be measured.</li>
+          <li><b>Holding the phone by hand,</b> zooming, or moving the camera during the clip.</li>
+          <li><b>A bright window or the sun behind you.</b> Backlight turns your body into a dark shape.</li>
+          <li><b>Baggy clothes</b> that hide your knees and elbows, or people walking through the frame.</li>
+          <li><b>Cutting off your feet or head,</b> or standing so close that the racket leaves the frame.</li>
+          <li><b>Beauty filters, slow-motion effects</b> or edited clips. Upload the original recording.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= LAB ======================= -->
+<section id="lab" class="section tight">
+  <div class="container">
+    <div class="head split">
+      <h2>Analyse a forehand and get coached</h2>
+      <p class="lead">Fill in your profile, then upload a short clip of one shadow swing filmed as the <a href="#guide">recording guide</a> shows. Everything runs on this device.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>0. Your profile <span class="zh">球员信息</span></h3>
+        <span class="small muted" id="profileNote">Saved on this device only</span>
+      </div>
+      <div class="panel-body">
+        <div class="profile-grid">
+          <label class="field">Player ID
+            <input type="text" id="pfId" maxlength="24" placeholder="e.g. P03" autocomplete="off">
+          </label>
+          <label class="field">Height (cm)
+            <input type="number" id="pfHeight" min="120" max="220" step="1" placeholder="e.g. 172" inputmode="numeric">
+          </label>
+          <label class="field">Your level
+            <select id="pfLevel">
+              <option value="Beginner">Beginner (under 1 year)</option>
+              <option value="Intermediate">Intermediate (1 to 3 years)</option>
+              <option value="Advanced">Advanced (3+ years, competitive)</option>
+            </select>
+          </label>
+          <label class="field">Main goal
+            <select id="pfGoal">
+              <option value="technique">Cleaner technique</option>
+              <option value="power">More power</option>
+              <option value="control">More control and consistency</option>
+            </select>
+          </label>
+        </div>
+        <p class="small muted note">Your height turns pixels into real units (cm, m/s) and lets SwingSync check that your body was measured correctly. Your level and goal decide who the coach compares you with and what it asks you to fix first. Your Player ID links your saved swings so the coach can track progress.</p>
+      </div>
+    </div>
+
+    <div class="lab-grid">
+      <!-- Left: video + figure -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3>1. Video and stick figure</h3>
+          <div class="btn-row">
+            <label class="check"><input type="checkbox" id="figOnly"> Figure only</label>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="dropzone" id="dropzone">
+            <p><strong>Drop a video here</strong> or</p>
+            <p><label class="btn small secondary" for="fileInput">Choose video</label></p>
+            <input type="file" id="fileInput" accept="video/*" class="sr-only">
+            <p class="small muted" id="fileName">MP4, MOV or WebM. 3 to 10 seconds works best.</p>
+          </div>
+
+          <div class="stage" id="stage">
+            <video id="video" playsinline muted preload="auto"></video>
+            <canvas id="figCanvas" aria-label="Stick figure with joint angles"></canvas>
+            <div class="stage-empty" id="stageEmpty">Load a video to begin</div>
+          </div>
+
+          <div class="controls">
+            <button type="button" class="btn small" id="playBtn" disabled aria-label="Play">Play</button>
+            <input type="range" id="scrub" min="0" max="1000" value="0" step="1" disabled aria-label="Scrub through video">
+            <span class="time" id="timeLabel">0.00 / 0.00 s</span>
+          </div>
+          <div class="controls-2">
+            <label class="field">Playback speed
+              <select id="speedSel">
+                <option value="1">1× normal</option>
+                <option value="0.5">0.5× slow</option>
+                <option value="0.25" selected>0.25× slower</option>
+                <option value="0.1">0.1× very slow</option>
+              </select>
+            </label>
+            <button type="button" class="btn small ghost" id="prevFrame" disabled aria-label="Previous frame">Previous frame</button>
+            <button type="button" class="btn small ghost" id="nextFrame" disabled aria-label="Next frame">Next frame</button>
+            <label class="field">Sampling rate
+              <select id="fpsSel">
+                <option value="15">15 frames/s (fast)</option>
+                <option value="30" selected>30 frames/s</option>
+                <option value="60">60 frames/s (precise)</option>
+              </select>
+            </label>
+            <label class="field">Swinging arm
+              <select id="armSel">
+                <option value="auto" selected>Auto-detect</option>
+                <option value="right">Right</option>
+                <option value="left">Left</option>
+              </select>
+            </label>
+            <label class="field" title="3D uses MediaPipe's depth estimate, so angles change less with camera position. 2D matches the original benchmark.">Angle method
+              <select id="angleSel">
+                <option value="2d" selected>2D image + depth filter</option>
+                <option value="3d">3D world (less camera-angle error)</option>
+              </select>
+            </label>
+            <label class="field" title="The heavy model is slower and downloads about 30 MB, but finds joints more accurately.">Pose model
+              <select id="modelSel">
+                <option value="full" selected>Full (balanced)</option>
+                <option value="heavy">Heavy (most accurate, slower)</option>
+              </select>
+            </label>
+          </div>
+          <div class="btn-row gap-top">
+            <button type="button" class="btn" id="analyseBtn" disabled>Analyse swing</button>
+            <button type="button" class="btn ghost" id="cancelBtn" style="display:none">Cancel</button>
+          </div>
+          <div class="status" id="status" role="status" aria-live="polite">Load a video to begin. The pose model downloads the first time you analyse (about 10 MB).</div>
+          <div class="progress" id="progress"><div></div></div>
+          <ul class="tips">
+            <li>Film side-on from your hitting-arm side, camera at waist height, 3 to 4 m away (<a href="#guide">full recording guide</a>).</li>
+            <li>Keep your whole body in frame, use good light, and record one swing per clip.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right: live angles + metrics -->
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>2. Live angles</h3>
+            <span class="phase" id="phaseTag">No data</span>
+          </div>
+          <div class="panel-body">
+            <div class="live">
+              <div class="stat hl"><div class="k">Swinging elbow</div><div class="v" id="liveElbow">n/a</div></div>
+              <div class="stat"><div class="k">Trunk lean</div><div class="v" id="liveTrunk">n/a</div></div>
+              <div class="stat"><div class="k">Left knee</div><div class="v" id="liveKneeL">n/a</div></div>
+              <div class="stat"><div class="k">Right knee</div><div class="v" id="liveKneeR">n/a</div></div>
+            </div>
+            <div class="stat wide"><div class="k">Wrist speed (torso lengths per second)</div><div class="v" id="liveSpeed">n/a</div></div>
+            <div class="quality" title="Share of frames where the shoulders, hips and swinging arm were clearly detected">
+              <span>Usable frames</span>
+              <div class="qbar"><div id="qualityBar"></div></div>
+              <strong id="qualityVal">n/a</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>3. Swing metrics</h3><span class="small muted" id="armLabel"></span></div>
+          <div class="panel-body" id="metricsBox">
+            <div class="empty">Metrics appear here after analysis.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Recording check <span class="zh">拍摄检查</span></h3><span class="small muted" id="recScore"></span></div>
+          <div class="panel-body" id="recBox">
+            <div class="empty">After analysis, your clip is checked against the recording guide.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="panel gap-top">
+      <div class="panel-head"><h3>4. Charts</h3><span class="small muted">The shaded band is the detected swing</span></div>
+      <div class="panel-body">
+        <div class="lab-wide flush">
+          <div class="chart-box">
+            <h4>Joint angles over time</h4>
+            <canvas class="chart" id="angleChart" aria-label="Line chart of joint angles over time"></canvas>
+          </div>
+          <div class="chart-box">
+            <h4>Wrist speed</h4>
+            <canvas class="chart" id="speedChart" aria-label="Line chart of wrist speed with the swing shaded"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coach -->
+    <div class="panel coach gap-top" id="coachPanel">
+      <div class="panel-head">
+        <h3>5. Your coach <span class="zh">数字教练</span></h3>
+        <div class="btn-row">
+          <label class="field inline">Coach me towards
+            <select id="coachTarget">
+              <option value="auto" selected>Next level up (auto)</option>
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </label>
+          <button type="button" class="btn small secondary" id="speakBtn">Read aloud</button>
+        </div>
+      </div>
+      <div class="panel-body" id="coachBox">
+        <div class="empty">Analyse a swing and your coaching plan appears here.</div>
+      </div>
+    </div>
+
+    <!-- Compare + save -->
+    <div class="lab-wide">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>6. Detailed comparison</h3>
+          <label class="field inline">Benchmark
+            <select id="cmpGroup"></select>
+          </label>
+        </div>
+        <div class="panel-body">
+          <div id="cmpBox"><div class="empty">Analyse a clip to compare it with a group.</div></div>
+          <div class="level" id="levelBox"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>7. Save to dataset</h3></div>
+        <div class="panel-body">
+          <p class="small muted">Saved clips stay in this browser (localStorage). Only the numbers are stored, never the video.</p>
+          <div class="controls-2">
+            <label class="field">Group
+              <select id="saveGroup"></select>
+            </label>
+            <label class="field grow">Participant ID (optional)
+              <input type="text" id="saveId" placeholder="e.g. P03" maxlength="24">
+            </label>
+          </div>
+          <div class="btn-row gap-top">
+            <button type="button" class="btn" id="saveBtn" disabled>Save to dataset</button>
+          </div>
+          <div class="status" id="saveStatus" style="display:none"></div>
+          <div class="export-lm">
+            <strong class="small">Export key points for model training</strong>
+            <p class="small muted">One row per frame: the class, then x, y, z and visibility for all 33 key points (x1, y1, z1, v1 … v33), in the same layout as the pose-classifier notebook. The class is the group chosen above.</p>
+            <div class="btn-row">
+              <button type="button" class="btn small secondary" id="lmBtn" disabled>Export landmarks CSV</button>
+              <label class="check"><input type="checkbox" id="lmSwingOnly" checked> Swing frames only</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= USER TEST ======================= -->
+<section id="study" class="section ruled tight">
+  <div class="container">
+    <div class="head split">
+      <h2>Ten players, two skill levels</h2>
+      <p class="lead">Run the user test here with 5 beginners and 5 advanced players. Results stay empty until their swings are saved; tick “Include sample data” to see demo numbers.</p>
+    </div>
+
+    <div class="protocol">
+      <div>
+        <h3>Recruit 10 players</h3>
+        <ul class="clean muted">
+          <li><b>5 beginners:</b> under 1 year of playing, no regular coaching.</li>
+          <li><b>5 advanced:</b> 3+ years, regular coaching or competitive play (for example NTRP 4.0 or above, or a school team).</li>
+          <li>A mix of heights, and left- and right-handers if possible. Get consent to film.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Steps per player</h3>
+        <p class="small muted">About 25 min each.</p>
+        <ol class="clean muted">
+          <li>Enter the Player ID (P01 to P10), height and level in the profile.</li>
+          <li>Film <b>5 baseline swings</b> following the recording guide. Analyse each one and save it under the player’s level.</li>
+          <li>Show the coaching plan. The player practises fix 1 for 5 minutes.</li>
+          <li>Film <b>5 more swings</b> and save them as <b>Post-training</b> with the same ID.</li>
+          <li>Fill in the questionnaire below.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Four questions</h3>
+        <ul class="clean muted">
+          <li><b>Validity:</b> do the metrics separate beginners from advanced players?</li>
+          <li><b>Reliability:</b> does one player get similar numbers across 5 swings?</li>
+          <li><b>Coaching effect:</b> after 5 minutes on the cue, do the metrics move towards the target?</li>
+          <li><b>Usefulness:</b> do players understand the feedback and know what to change?</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Participants</h3>
+        <div class="btn-row">
+          <label class="check"><input type="checkbox" id="studySample"> Include sample data (demo only)</label>
+          <button type="button" class="btn small ghost" id="studyCsvBtn">Export results CSV</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chips flush" id="studyChips"></div>
+        <div id="studyRoster"></div>
+      </div>
+    </div>
+
+    <div class="panel gap-top">
+      <div class="panel-head"><h3>Validation across skill levels</h3><span class="small muted">One average per player, so 5 swings from one person count once</span></div>
+      <div class="panel-body" id="studyValid"></div>
+    </div>
+
+    <div class="study-grid">
+      <div class="panel">
+        <div class="panel-head"><h3>Coaching effect (baseline vs after 5 min)</h3></div>
+        <div class="panel-body" id="studyEffect"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Questionnaire <span class="zh">问卷</span></h3></div>
+        <div class="panel-body">
+          <form id="surveyForm" class="survey" novalidate>
+            <div class="controls-2 flush">
+              <label class="field grow">Participant ID
+                <input type="text" id="svId" maxlength="24" placeholder="e.g. P03" autocomplete="off">
+              </label>
+              <label class="field">Level
+                <select id="svLevel"><option value="Beginner">Beginner</option><option value="Advanced">Advanced</option></select>
+              </label>
+            </div>
+            <p class="small muted note">1 = strongly disagree, 5 = strongly agree</p>
+            <div id="svItems"></div>
+            <label class="field">Which part helped most?
+              <input type="text" id="svUseful" maxlength="200">
+            </label>
+            <label class="field">Was anything confusing?
+              <input type="text" id="svConfusing" maxlength="200">
+            </label>
+            <div class="btn-row gap-top">
+              <button class="btn" type="submit">Save response</button>
+              <button class="btn ghost" type="button" id="svExport">Export responses CSV</button>
+            </div>
+            <div class="status" id="svStatus" style="display:none"></div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel gap-top">
+      <div class="panel-head"><h3>Questionnaire results</h3></div>
+      <div class="panel-body" id="surveySummary"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= BENCHMARK ======================= -->
+<section id="benchmark" class="section ruled tight">
+  <div class="container">
+    <div class="head split">
+      <h2>Control groups and training effect</h2>
+      <p class="lead">Every saved clip feeds the group averages the Lab compares against. Sample data is labelled and only there for trying the tool; replace it with your own recordings.</p>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn secondary" id="sampleBtn">Load sample data</button>
+      <button type="button" class="btn ghost" id="removeSampleBtn">Remove sample data</button>
+      <button type="button" class="btn ghost" id="csvBtn">Export CSV</button>
+      <button type="button" class="btn ghost" id="clearBtn">Clear all</button>
+    </div>
+    <div class="chips" id="groupChips"></div>
+
+    <div class="bench-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Dataset</h3>
+          <label class="field inline">Show
+            <select id="tableFilter"><option value="all">All groups</option></select>
+          </label>
+        </div>
+        <div class="panel-body" id="datasetBox"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Curve overlay</h3>
+          <div class="btn-row">
+            <label class="field inline">Variable
+              <select id="overlayVar">
+                <option value="elbow">Elbow angle</option>
+                <option value="knee">Knee angle (mean of both)</option>
+                <option value="trunk">Trunk lean</option>
+                <option value="speed">Wrist speed</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" id="overlayIndiv"> Individual clips</label>
+          </div>
+        </div>
+        <div class="panel-body stack">
+          <p class="small muted">Each curve is time-normalised: 0% is the start of the swing, 100% the end. Thick lines are group averages, and each group has its own line style.</p>
+          <canvas class="chart tall" id="overlayChart" aria-label="Overlay of normalised swing curves by group"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Training effect (pre vs post)</h3>
+          <label class="field inline">Metric
+            <select id="trainMetric"></select>
+          </label>
+        </div>
+        <div class="panel-body stack">
+          <p class="small muted">Protocol: 8 to 12 participants, 5 swings before, 10 minutes of practice, 5 swings after. Save the swings as Pre-training and Post-training with the same participant ID. “Gap” is the distance to the Advanced group average.</p>
+          <div id="trainBox"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= METHOD ======================= -->
+<section id="method" class="section ruled">
+  <div class="container">
+    <div class="head">
+      <h2>How the numbers are calculated</h2>
+    </div>
+    <div class="mrows">
+      <article class="mrow">
+        <h3>Joint angle</h3>
+        <div class="body">
+          <p>For three key points A, B and C with the joint at B (shoulder, elbow and wrist for the elbow; hip, knee and ankle for the knee):</p>
+          <div class="formula">θ = arccos( (BA · BC) / (|BA| × |BC|) )</div>
+          <p>180° is a straight joint, so a smaller knee angle means a deeper bend. Trunk lean is the angle between the hip-to-shoulder midline and the vertical.</p>
+        </div>
+      </article>
+      <article class="mrow">
+        <h3>Wrist speed</h3>
+        <div class="body">
+          <p>The wrist position p is smoothed over 5 frames, then:</p>
+          <div class="formula">v = |p(t+Δt) − p(t−Δt)| / (2Δt) / L<sub>torso</sub></div>
+          <p>Dividing by torso length (shoulder midpoint to hip midpoint) gives torso lengths per second, so camera distance and body size matter less.</p>
+        </div>
+      </article>
+      <article class="mrow">
+        <h3>Swing detection</h3>
+        <div class="body">
+          <p>The swing is the run of frames around the speed peak where speed stays above 25% of the peak. Every metric is measured inside this window, and peak timing is given as a percentage of it.</p>
+        </div>
+      </article>
+      <article class="mrow">
+        <h3>Comparison and mechanics</h3>
+        <div class="body">
+          <p>Each metric is compared with the group mean. A difference inside the tolerance (for example 12° for knee angles, 15° for elbow angles) is marked “Close”. The two largest gaps are explained with simple ideas: pushing into the ground (weight transfer), the kinetic chain from legs to arm, and v = ωr (a longer lever gives more racket speed).</p>
+        </div>
+      </article>
+      <article class="mrow">
+        <h3>Level estimate (machine learning)</h3>
+        <div class="body">
+          <p>This is the scikit-learn pose-classifier pipeline, rebuilt in the browser. Each saved Beginner, Intermediate and Advanced clip gives 10 features (the swing metrics). They are standardised (StandardScaler) and fed to a multinomial logistic regression, which returns a probability for each level. Accuracy is checked with leave-one-out validation: each clip is predicted by a model trained without it.</p>
+          <p>For heavier models (random forest, gradient boosting), export the key points as CSV, train in Python, and report test accuracy on swings from people who were not in the training set.</p>
+        </div>
+      </article>
+      <article class="mrow">
+        <h3>Height calibration</h3>
+        <div class="body">
+          <p>The vertical distance from nose to ankle is measured in every frame. SwingSync uses the 90th percentile, when you stand tallest. Nose-to-ankle is about 86% of standing height, so:</p>
+          <div class="formula">metres per pixel = (height × 0.86) / nose-to-ankle pixels</div>
+          <p>That gives peak hand speed in m/s, hip drop (how far you sink when loading) and stance length in cm. As a check, the measured torso should be about 29% of your height. If it is far off, the camera was probably tilted or your feet were cut off, and you get a warning.</p>
+        </div>
+      </article>
+      <article class="mrow">
+        <h3>Depth filter and 3D angles</h3>
+        <div class="body">
+          <p>A 2D angle is wrong when a limb points towards the camera, because the limb looks shorter than it is. In 2D mode, each segment’s on-screen length is compared with its full length: the longest it appears in the clip, and the length expected from your height (upper arm 18.6%, forearm 14.6%, thigh 24.5%, shank 24.6% of height). Frames where a segment looks shorter than 60% of its full length are dropped. The share of frames kept is shown as “reliable frames”.</p>
+          <p>3D mode uses MediaPipe’s world coordinates (metres, with an estimated depth), so angles depend less on where the camera stands. Benchmarks are kept separate for 2D and 3D clips.</p>
+        </div>
+      </article>
+      <article class="mrow">
+        <h3>How the coach chooses what to say</h3>
+        <div class="body">
+          <p>Each metric gets a gap score: the distance to the target divided by its tolerance. The score is weighted by where the metric sits in the kinetic chain (legs, then trunk, then timing, then arm), by your goal (power or control), and by how well the metric separated beginners from advanced players in the user test. The coach shows one fix per body area and three at most, so the plan stays short.</p>
+        </div>
+      </article>
+      <article class="mrow">
+        <h3>Swing score</h3>
+        <div class="body">
+          <p>A metric scores 100 when it equals the target and 85 at the edge of the tolerance, then loses 25 points for every extra tolerance width beyond that. The swing score is the average across metrics. It shows how close you are to the target level, not how good a player you are.</p>
+        </div>
+      </article>
+    </div>
+    <p class="footnote">Key points with visibility below 0.5 are ignored. Gaps of up to 5 frames are filled by linear interpolation; longer gaps stay empty.</p>
+  </div>
+</section>
+
+<!-- ======================= LIMITS ======================= -->
+<section id="limits" class="limits">
+  <div class="container limits-grid">
+    <h2>What this version cannot do yet</h2>
+    <ul class="limits-list">
+      <li>
+        <h3>2D projection errors</h3>
+        <p>One camera sees a flat image. Angles change with camera position, and joints hidden behind the body are guessed. Filming side-on reduces this error but does not remove it.</p>
+      </li>
+      <li>
+        <h3>Small benchmark samples</h3>
+        <p>Each control group has only a few players, and shadow swings differ from hitting a real ball, so read the group averages and the level estimate as a guide. Frames from one video look almost identical, so a random frame split can report a misleading 100% accuracy; test on new people instead. Until the user test’s swings are saved, the coach’s targets are provisional starting values.</p>
+      </li>
+      <li>
+        <h3>Future work</h3>
+        <p>Add the backhand and the serve, give live feedback from a webcam, use two cameras or 3D pose for depth, and collect a larger benchmark.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="container colophon">
+    <div>
+      <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="ball-fill" cx="12" cy="12" r="10"/><path class="ball-seam" d="M4.5 5.5c3.5 3 3.5 10 0 13M19.5 5.5c-3.5 3-3.5 10 0 13"/></svg><span>SwingSync</span></a>
+    </div>
+    <div>
+      <p class="title">From swing to rhythm: AI pose recognition and mechanics for tennis forehand feedback.</p>
+      <p>SwingSync is a university course project. Pose recognition by MediaPipe Pose Landmarker. All processing happens in your browser.</p>
+      <ul class="foot-links">
+        <li><a href="#guide">Filming guide</a></li>
+        <li><a href="#lab">Lab &amp; Coach</a></li>
+        <li><a href="#study">User test</a></li>
+        <li><a href="#method">Method</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+const tok = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+"use strict";
+/* ================================================================
+   SwingSync — all logic in one file.
+   Sections:
+     A. Constants and metric definitions
+     B. Small math helpers
+     C. Analysis core (pure functions, no DOM)
+     D. Sample data generator (clearly marked as illustrative)
+     E. Dataset storage (localStorage) and group statistics
+     F. Feedback rules
+     G. MediaPipe loader and video processing
+     H. Drawing: stick figure and canvas charts
+     I. Lab UI
+     J. Benchmark UI
+     K. Init
+   ================================================================ */
+
+/* ---------------- A. Constants ---------------- */
+
+// MediaPipe Pose landmark indices (left/right are the person's own sides)
+const LM = { nose:0, lSh:11, rSh:12, lEl:13, rEl:14, lWr:15, rWr:16,
+             lHip:23, rHip:24, lKn:25, rKn:26, lAn:27, rAn:28 };
+const VIS_MIN = 0.5;          // ignore key points below this visibility
+const SWING_FRAC = 0.25;      // swing = speed above 25% of the peak
+const MAX_GAP = 5;            // fill gaps up to 5 frames
+
+// Bones of the stick figure
+const BONES = [
+  [11,12],[11,23],[12,24],[23,24],         // torso
+  [11,13],[13,15],[12,14],[14,16],         // arms
+  [23,25],[25,27],[24,26],[26,28],         // legs
+  [27,31],[28,32],[27,29],[28,30]          // feet
+];
+
+const GROUPS = ["Beginner","Intermediate","Advanced","Pre-training","Post-training"];
+const LEVEL_GROUPS = ["Beginner","Intermediate","Advanced"];
+
+// Metric definitions: label, unit, comparison tolerance, decimal places
+const METRICS = [
+  { key:"elbowMin",    label:"Elbow angle, minimum",       unit:"°",   tol:15,   dp:0 },
+  { key:"elbowMax",    label:"Elbow angle, maximum",       unit:"°",   tol:15,   dp:0 },
+  { key:"elbowRange",  label:"Elbow range of motion",      unit:"°",   tol:15,   dp:0 },
+  { key:"elbowAtPeak", label:"Elbow angle at peak speed",  unit:"°",   tol:15,   dp:0 },
+  { key:"kneeMin",     label:"Deepest knee bend",          unit:"°",   tol:12,   dp:0 },
+  { key:"kneeStart",   label:"Knee angle at swing start",  unit:"°",   tol:12,   dp:0 },
+  { key:"trunkMax",    label:"Max trunk lean",             unit:"°",   tol:8,    dp:0 },
+  { key:"duration",    label:"Swing duration",             unit:" s",  tol:0.15, dp:2 },
+  { key:"peakTiming",  label:"Speed peak timing",          unit:"%",   tol:15,   dp:0 },
+  { key:"peakSpeed",   label:"Peak wrist speed",           unit:" torso/s", tol:2, dp:1 }
+];
+const METRIC_BY_KEY = Object.fromEntries(METRICS.map(m => [m.key, m]));
+
+// Body proportions as a fraction of standing height (Drillis and Contini anthropometric table)
+const SEG_FRAC = { upperArm:0.186, forearm:0.146, thigh:0.245, shank:0.246 };
+const NOSE_ANKLE_FRAC = 0.86;   // vertical nose-to-ankle distance / height
+const TORSO_FRAC = 0.29;        // shoulder-midpoint to hip-midpoint / height
+const FORESHORTEN_MIN = 0.6;    // segment shorter than 60% of full length = pointing at the camera
+
+// Chart styles: colour + dash pattern so lines differ without colour
+const GROUP_STYLE = {
+  "Beginner":      { color:tok("--cv-beginner"), dash:[2,4] },
+  "Intermediate":  { color:tok("--cv-intermediate"), dash:[8,5] },
+  "Advanced":      { color:tok("--cv-advanced"), dash:[] },
+  "Pre-training":  { color:tok("--cv-pre"), dash:[10,4,2,4] },
+  "Post-training": { color:tok("--cv-post"), dash:[16,6] },
+  "This clip":     { color:tok("--cv-clip"), dash:[] }
+};
+
+/* ---------------- B. Math helpers ---------------- */
+
+const isNum = v => typeof v === "number" && Number.isFinite(v);
+const finite = arr => arr.filter(isNum);
+const mean = arr => { const b = finite(arr); return b.length ? b.reduce((s, x) => s + x, 0) / b.length : NaN; };
+const sd = arr => { const b = finite(arr); if (b.length < 2) return NaN; const m = mean(b); return Math.sqrt(b.reduce((s, x) => s + (x - m) ** 2, 0) / (b.length - 1)); };
+function median(arr){
+  const b = finite(arr).sort((x, y) => x - y);
+  if (!b.length) return NaN;
+  const m = b.length >> 1;
+  return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
+}
+function quantile(arr, q){
+  const b = finite(arr).sort((x, y) => x - y);
+  if (!b.length) return NaN;
+  const pos = (b.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+  return b[lo] + (b[hi] - b[lo]) * (pos - lo);
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mid = (a, b) => ({ x:(a.x + b.x) / 2, y:(a.y + b.y) / 2 });
+const mid3 = (a, b) => ({ x:(a.x + b.x) / 2, y:(a.y + b.y) / 2, z:(a.z + b.z) / 2 });
+
+/** 3D angle in degrees at point b (world landmarks in metres). */
+function angleAt3(a, b, c){
+  const v1 = [a.x - b.x, a.y - b.y, a.z - b.z], v2 = [c.x - b.x, c.y - b.y, c.z - b.z];
+  const n = Math.hypot(...v1) * Math.hypot(...v2);
+  if (!n) return NaN;
+  return Math.acos(clamp((v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2]) / n, -1, 1)) * 180 / Math.PI;
+}
+const round1 = v => isNum(v) ? Math.round(v * 10) / 10 : null;
+
+/** Angle in degrees at point b, formed by a-b-c. */
+function angleAt(a, b, c){
+  const v1x = a.x - b.x, v1y = a.y - b.y, v2x = c.x - b.x, v2y = c.y - b.y;
+  const n = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y);
+  if (!n) return NaN;
+  const cos = clamp((v1x * v2x + v1y * v2y) / n, -1, 1);
+  return Math.acos(cos) * 180 / Math.PI;
+}
+
+/** Linear interpolation over short NaN gaps that have valid values on both sides. */
+function fillGaps(arr, maxGap = MAX_GAP){
+  const out = arr.slice();
+  let i = 0;
+  while (i < out.length){
+    if (!isNum(out[i])){
+      let j = i;
+      while (j < out.length && !isNum(out[j])) j++;
+      if (i > 0 && j < out.length && (j - i) <= maxGap){
+        const a = out[i - 1], b = out[j];
+        for (let k = i; k < j; k++) out[k] = a + (b - a) * (k - i + 1) / (j - i + 1);
+      }
+      i = j;
+    } else i++;
+  }
+  return out;
+}
+
+/** Centred moving average that ignores NaN values (NaN stays NaN). */
+function smooth(arr, win){
+  const h = Math.floor(win / 2);
+  return arr.map((v, i) => {
+    if (!isNum(v)) return NaN;
+    let s = 0, n = 0;
+    for (let k = i - h; k <= i + h; k++){
+      if (k >= 0 && k < arr.length && isNum(arr[k])){ s += arr[k]; n++; }
+    }
+    return s / n;
+  });
+}
+
+/** Resample arr[start..end] to `count` evenly spaced points (null where missing). */
+function resample(arr, start, end, count = 101){
+  const out = [];
+  for (let k = 0; k < count; k++){
+    const pos = start + (end - start) * k / (count - 1);
+    const i0 = Math.floor(pos), i1 = Math.min(Math.ceil(pos), end), f = pos - i0;
+    const a = arr[i0], b = arr[i1];
+    let v;
+    if (isNum(a) && isNum(b)) v = a + (b - a) * f;
+    else if (isNum(a)) v = a;
+    else if (isNum(b)) v = b;
+    else v = null;
+    out.push(round1(v));
+  }
+  return out;
+}
+
+/** Seeded random generator (mulberry32) so sample data is reproducible. */
+function rng(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function gauss(r){ // standard normal from uniform generator
+  let u = 0, v = 0;
+  while (u === 0) u = r();
+  while (v === 0) v = r();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+/* ---------------- C. Analysis core ---------------- */
+
+const visible = (lm, i) => !!(lm && lm[i] && lm[i].v >= VIS_MIN);
+
+/** Total distance travelled by one landmark (used to guess the swinging arm). */
+function pathLength(frames, idx){
+  let len = 0, prev = null;
+  for (const f of frames){
+    if (visible(f.lm, idx)){
+      const p = f.lm[idx];
+      if (prev) len += Math.hypot(p.x - prev.x, p.y - prev.y);
+      prev = p;
+    } else prev = null;
+  }
+  return len;
+}
+
+/** Find the speed peak and grow the window while speed >= frac * peak. */
+function detectSwing(speed, frac = SWING_FRAC){
+  let peak = -1, pv = -Infinity;
+  speed.forEach((v, i) => { if (isNum(v) && v > pv){ pv = v; peak = i; } });
+  if (peak < 0 || pv < 0.5) return null;            // no real movement
+  const th = pv * frac;
+  let s = peak, e = peak;
+  while (s > 0 && isNum(speed[s - 1]) && speed[s - 1] >= th) s--;
+  while (e < speed.length - 1 && isNum(speed[e + 1]) && speed[e + 1] >= th) e++;
+  if (e - s < 2) return null;                       // too short to be a swing
+  return { start:s, peak, end:e, peakSpeed:pv, threshold:th };
+}
+
+/**
+ * Main analysis. frames = [{t, lm:[{x,y,v}] | null}] with pixel coordinates.
+ * Returns series, swing window, metrics and normalised curves.
+ */
+function analyseFrames(frames, armPref = "auto", opts = {}){
+  const { heightCm = null, angleMode = "2d", W = 0, H = 0 } = opts;
+  const use3d = angleMode === "3d" && frames.some(f => f.wl);
+  const n = frames.length;
+  const times = frames.map(f => f.t);
+  let arm = armPref;
+  if (arm === "auto") arm = pathLength(frames, LM.rWr) >= pathLength(frames, LM.lWr) ? "right" : "left";
+  const S = arm === "right" ? { sh:LM.rSh, el:LM.rEl, wr:LM.rWr } : { sh:LM.lSh, el:LM.lEl, wr:LM.lWr };
+  const core = [LM.lSh, LM.rSh, LM.lHip, LM.rHip, S.el, S.wr];
+
+  let usable = 0, fullBody = 0, visSum = 0, visN = 0;
+  const elbow = [], kneeL = [], kneeR = [], trunk = [], torso = [], wx = [], wy = [];
+  const seg = { ua:[], fa:[], thL:[], shL:[], thR:[], shR:[] };
+  const bodyPx = [], shoulderW = [], hipY = [], hipX = [], ankleGap = [];
+  const d2 = (lm, a, b) => visible(lm, a) && visible(lm, b) ? Math.hypot(lm[a].x - lm[b].x, lm[a].y - lm[b].y) : NaN;
+  for (const f of frames){
+    const lm = f.lm, wl = use3d ? f.wl : null;
+    const v = i => visible(lm, i);
+    if (lm && core.every(v)) usable++;
+    if (lm && v(LM.nose) && v(LM.lAn) && v(LM.rAn)) fullBody++;
+    if (lm) for (const i of core){ visSum += lm[i].v; visN++; }
+    const ang = (a, b, c) => !(v(a) && v(b) && v(c)) ? NaN : wl ? angleAt3(wl[a], wl[b], wl[c]) : angleAt(lm[a], lm[b], lm[c]);
+    elbow.push(ang(S.sh, S.el, S.wr));
+    kneeL.push(ang(LM.lHip, LM.lKn, LM.lAn));
+    kneeR.push(ang(LM.rHip, LM.rKn, LM.rAn));
+    if (v(LM.lSh) && v(LM.rSh) && v(LM.lHip) && v(LM.rHip)){
+      const ms = mid(lm[LM.lSh], lm[LM.rSh]), mh = mid(lm[LM.lHip], lm[LM.rHip]);
+      if (wl){
+        // 3D: angle between hip->shoulder vector and "up" (world y points down)
+        const s3 = mid3(wl[LM.lSh], wl[LM.rSh]), h3 = mid3(wl[LM.lHip], wl[LM.rHip]);
+        const dx = s3.x - h3.x, dy = s3.y - h3.y, dz = s3.z - h3.z, len = Math.hypot(dx, dy, dz);
+        trunk.push(len ? Math.acos(clamp(-dy / len, -1, 1)) * 180 / Math.PI : NaN);
+      } else {
+        // angle between hip->shoulder line and vertical (image y grows downwards)
+        trunk.push(Math.atan2(Math.abs(ms.x - mh.x), mh.y - ms.y) * 180 / Math.PI);
+      }
+      torso.push(Math.hypot(ms.x - mh.x, ms.y - mh.y));
+      shoulderW.push(d2(lm, LM.lSh, LM.rSh));
+      hipY.push(mh.y); hipX.push(mh.x);
+    } else { trunk.push(NaN); torso.push(NaN); shoulderW.push(NaN); hipY.push(NaN); hipX.push(NaN); }
+    if (v(S.wr)){ wx.push(lm[S.wr].x); wy.push(lm[S.wr].y); } else { wx.push(NaN); wy.push(NaN); }
+    seg.ua.push(d2(lm, S.sh, S.el));        seg.fa.push(d2(lm, S.el, S.wr));
+    seg.thL.push(d2(lm, LM.lHip, LM.lKn));  seg.shL.push(d2(lm, LM.lKn, LM.lAn));
+    seg.thR.push(d2(lm, LM.rHip, LM.rKn));  seg.shR.push(d2(lm, LM.rKn, LM.rAn));
+    if (v(LM.nose) && (v(LM.lAn) || v(LM.rAn))){
+      const ay = Math.max(v(LM.lAn) ? lm[LM.lAn].y : -Infinity, v(LM.rAn) ? lm[LM.rAn].y : -Infinity);
+      bodyPx.push(ay - lm[LM.nose].y);
+    } else bodyPx.push(NaN);
+    ankleGap.push(v(LM.lAn) && v(LM.rAn) ? Math.abs(lm[LM.lAn].x - lm[LM.rAn].x) : NaN);
+  }
+
+  // Height calibration: metres per pixel from the tallest nose-to-ankle distance
+  const torsoLen0 = median(torso);
+  const bodyH = quantile(bodyPx, 0.9);
+  let scale = null, calib = null;
+  if (isNum(heightCm) && heightCm > 0 && isNum(bodyH) && bodyH > 0){
+    scale = heightCm / 100 * NOSE_ANKLE_FRAC / bodyH;
+    const ratio = torsoLen0 * scale / (heightCm / 100);
+    calib = { ratio, ok: isNum(ratio) && Math.abs(ratio / TORSO_FRAC - 1) <= 0.2 };
+  }
+
+  // Depth (foreshortening) filter, 2D only: drop angles where a limb points at the camera
+  const rawE = elbow.map(isNum), rawK = kneeL.map((x, i) => isNum(x) || isNum(kneeR[i]));
+  if (!use3d){
+    const refLen = (arr, frac) => {
+      let r = quantile(arr, 0.95);
+      if (scale && calib && calib.ok && isNum(r)){
+        const expected = frac * heightCm / 100 / scale;
+        r = Math.min(Math.max(r, 0.95 * expected), 1.25 * r);
+      }
+      return r;
+    };
+    const rUA = refLen(seg.ua, SEG_FRAC.upperArm), rFA = refLen(seg.fa, SEG_FRAC.forearm);
+    const rTh = refLen(seg.thL.concat(seg.thR), SEG_FRAC.thigh), rSh = refLen(seg.shL.concat(seg.shR), SEG_FRAC.shank);
+    const short = (len, ref) => isNum(ref) && (!isNum(len) || len < FORESHORTEN_MIN * ref);
+    for (let i = 0; i < n; i++){
+      if (isNum(elbow[i]) && (short(seg.ua[i], rUA) || short(seg.fa[i], rFA))) elbow[i] = NaN;
+      if (isNum(kneeL[i]) && (short(seg.thL[i], rTh) || short(seg.shL[i], rSh))) kneeL[i] = NaN;
+      if (isNum(kneeR[i]) && (short(seg.thR[i], rTh) || short(seg.shR[i], rSh))) kneeR[i] = NaN;
+    }
+  }
+  const keptE = elbow.map(isNum), keptK = kneeL.map((x, i) => isNum(x) || isNum(kneeR[i]));
+
+  const series = {
+    elbow: smooth(fillGaps(elbow), 3),
+    kneeL: smooth(fillGaps(kneeL), 3),
+    kneeR: smooth(fillGaps(kneeR), 3),
+    trunk: smooth(fillGaps(trunk), 3)
+  };
+  const torsoLen = median(torso);
+  const sx = smooth(fillGaps(wx), 5), sy = smooth(fillGaps(wy), 5);
+
+  // Wrist speed (central difference) in torso lengths per second
+  const speed = new Array(n).fill(NaN);
+  if (isNum(torsoLen) && torsoLen > 0){
+    for (let i = 0; i < n; i++){
+      const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+      const dt = times[b] - times[a];
+      if (b > a && dt > 0 && isNum(sx[a]) && isNum(sx[b]) && isNum(sy[a]) && isNum(sy[b])){
+        speed[i] = Math.hypot(sx[b] - sx[a], sy[b] - sy[a]) / dt / torsoLen;
+      }
+    }
+  }
+  series.speed = smooth(speed, 3);
+  const wrist = sx.map((x, i) => isNum(x) && isNum(sy[i]) ? { x, y:sy[i] } : null);
+
+  const res = { n, times, arm, usablePct: n ? usable / n * 100 : 0, torsoLen,
+                series, wrist, swing: detectSwing(series.speed), metrics:null, curves:null,
+                angleMode: use3d ? "3d" : "2d", heightCm: scale ? heightCm : null, scale, calib,
+                reliability:null, extras:null, rec:null };
+  const sw = res.swing;
+  const [w0, w1] = sw ? [sw.start, sw.end] : [0, n - 1];
+
+  // Share of measured angle frames that passed the depth filter (inside the swing)
+  const pct = (raw, kept) => { let a = 0, b = 0; for (let i = w0; i <= w1; i++){ if (raw[i]){ a++; if (kept[i]) b++; } } return a ? b / a * 100 : NaN; };
+  res.reliability = { elbow: pct(rawE, keptE), knee: pct(rawK, keptK), filtered: !use3d };
+
+  // Real-unit extras (need height)
+  if (scale && sw){
+    const fpsEst = n > 1 ? (n - 1) / ((times[n - 1] - times[0]) || 1) : 30;
+    const hy = smooth(fillGaps(hipY), 5);
+    const standing = quantile(hy, 0.1);
+    const deepArr = finite(hy.slice(Math.max(0, sw.start - Math.round(0.6 * fpsEst)), sw.end + 1));
+    let gap = NaN;
+    for (let d = 0; d <= 5 && !isNum(gap); d++) for (const k of [sw.start - d, sw.start + d]) if (k >= 0 && k < n && isNum(ankleGap[k])){ gap = ankleGap[k]; break; }
+    res.extras = {
+      peakSpeedMs: isNum(torsoLen) ? sw.peakSpeed * torsoLen * scale : null,
+      hipDropCm: deepArr.length && isNum(standing) ? Math.max(0, (Math.max(...deepArr) - standing) * scale * 100) : null,
+      stanceCm: isNum(gap) ? gap * scale * 100 : null
+    };
+  }
+
+  // Raw numbers for the recording check
+  const ratios = shoulderW.map((s, i) => isNum(s) && isNum(torso[i]) && torso[i] > 0 ? s / torso[i] : NaN);
+  let shoulderRatio = median(ratios.slice(0, sw ? Math.max(sw.start, 3) : n));
+  if (!isNum(shoulderRatio)) shoulderRatio = median(ratios);
+  let edge = NaN;
+  if (sw && W && H){
+    let e = 0;
+    for (let i = sw.start; i <= sw.end; i++){
+      const lm = frames[i].lm;
+      if (!visible(lm, S.wr)) { e++; continue; }
+      const p = lm[S.wr];
+      if (p.x < 0.02 * W || p.x > 0.98 * W || p.y < 0.02 * H || p.y > 0.98 * H) e++;
+    }
+    edge = e / (sw.end - sw.start + 1) * 100;
+  }
+  res.rec = {
+    fullBodyPct: n ? fullBody / n * 100 : 0,
+    sizeFrac: H && isNum(bodyH) ? bodyH / NOSE_ANKLE_FRAC / H : NaN,
+    shoulderRatio, edgePct: edge,
+    meanVis: visN ? visSum / visN : NaN
+  };
+
+  if (sw){
+    res.metrics = computeMetrics(res);
+    res.curves = buildCurves(res);
+  }
+  return res;
+}
+
+/** Check a clip against the recording guide. Returns [{label, status, detail}] and a 0..100 score. */
+function recordingChecks(A, dur){
+  const r = A.rec, out = [];
+  const add = (label, status, detail) => out.push({ label, status, detail });
+  const f = r.fullBodyPct;
+  add("Whole body in frame", f >= 80 ? "ok" : f >= 50 ? "warn" : "err",
+      `Head and both ankles visible in ${f.toFixed(0)}% of frames.` + (f < 80 ? " Step back, or tilt the camera so your head and feet stay in the picture." : ""));
+  if (isNum(r.sizeFrac)){
+    const s = r.sizeFrac;
+    add("Camera distance", s >= 0.5 && s <= 0.88 ? "ok" : s >= 0.35 && s <= 0.95 ? "warn" : "err",
+        `You fill about ${(Math.min(s, 1) * 100).toFixed(0)}% of the frame height.` +
+        (s < 0.5 ? " Move the camera closer (about 3 m)." : s > 0.88 ? " Move the camera further away (about 4 m) so the racket fits." : " Good distance."));
+  }
+  if (isNum(r.shoulderRatio)){
+    const q = r.shoulderRatio;
+    add("Side-on view", q < 0.45 ? "ok" : q < 0.7 ? "warn" : "err",
+        `Before the swing your shoulders look ${(q * 100).toFixed(0)}% as wide as your torso is long (side-on is under 45%).` +
+        (q >= 0.45 ? " Put the camera on your hitting-arm side, at 90° to the direction you hit." : ""));
+  }
+  if (isNum(r.edgePct)){
+    const e = r.edgePct;
+    add("Hitting arm stays in frame", e <= 5 ? "ok" : e <= 20 ? "warn" : "err",
+        `Your hitting hand was hidden or at the edge in ${e.toFixed(0)}% of swing frames.` + (e > 5 ? " Leave more space on your hitting side and film in landscape." : ""));
+  }
+  if (isNum(r.meanVis)){
+    const m = r.meanVis;
+    add("Light and clarity", m >= 0.85 ? "ok" : m >= 0.65 ? "warn" : "err",
+        `Average key-point confidence ${(m * 100).toFixed(0)}%.` + (m < 0.85 ? " Use even light, avoid a bright window behind you, and wear fitted clothes that contrast with the background." : ""));
+  }
+  if (isNum(dur)){
+    add("Clip length", dur >= 2 && dur <= 15 ? "ok" : "warn",
+        `${dur.toFixed(1)} s.` + (dur < 2 ? " Include 1 s of stillness before and after the swing." : dur > 15 ? " Trim to one swing (3 to 10 s)." : ""));
+  }
+  if (!A.scale){
+    add("Height calibration", "warn", "No height entered, so results are in relative units. Add your height in the profile to get cm and m/s and an extra measurement check.");
+  } else if (A.calib){
+    const pr = (A.calib.ratio * 100).toFixed(0);
+    add("Height calibration", A.calib.ok ? "ok" : "warn", A.calib.ok
+      ? `Consistent: your torso measures ${pr}% of your height (expected about 29%).`
+      : `Your torso measures ${pr}% of your height (expected about 29%). The camera may be tilted or too high or low, or your feet were cut off, so the cm and m/s values may be off.`);
+  }
+  const score = out.length ? out.reduce((s, c) => s + (c.status === "ok" ? 1 : c.status === "warn" ? 0.5 : 0), 0) / out.length * 100 : 0;
+  return { checks: out, score };
+}
+
+/** Metrics inside the swing window. Missing values are null. */
+function computeMetrics(res){
+  const { series:S, swing, times } = res;
+  const { start, peak, end } = swing;
+  const win = arr => arr.slice(start, end + 1);
+  const fmin = a => { const b = finite(a); return b.length ? Math.min(...b) : null; };
+  const fmax = a => { const b = finite(a); return b.length ? Math.max(...b) : null; };
+  // nearest valid value to index i, searching inside the swing window
+  const nearest = (arr, i) => {
+    for (let d = 0; d <= end - start; d++){
+      for (const k of [i - d, i + d]) if (k >= start && k <= end && isNum(arr[k])) return arr[k];
+    }
+    return null;
+  };
+  const eMin = fmin(win(S.elbow)), eMax = fmax(win(S.elbow));
+  const ks = [nearest(S.kneeL, start), nearest(S.kneeR, start)].filter(isNum);
+  return {
+    elbowMin: eMin,
+    elbowMax: eMax,
+    elbowRange: isNum(eMin) && isNum(eMax) ? eMax - eMin : null,
+    elbowAtPeak: nearest(S.elbow, peak),
+    kneeMin: fmin(win(S.kneeL).concat(win(S.kneeR))),
+    kneeStart: ks.length ? mean(ks) : null,
+    trunkMax: fmax(win(S.trunk)),
+    duration: times[end] - times[start],
+    peakTiming: (peak - start) / (end - start) * 100,
+    peakSpeed: S.speed[peak]
+  };
+}
+
+/** Curves over the swing, 101 points (0..100%). */
+function buildCurves(res){
+  const { series:S, swing:{ start, end } } = res;
+  const knee = S.kneeL.map((v, i) => { const m = mean([v, S.kneeR[i]]); return isNum(m) ? m : NaN; });
+  return {
+    elbow: resample(S.elbow, start, end),
+    knee:  resample(knee, start, end),
+    trunk: resample(S.trunk, start, end),
+    speed: resample(S.speed, start, end)
+  };
+}
+
+/* ---------------- D. Sample data (illustrative only) ---------------- */
+
+// Parameter sets for each level. These are made-up example values for trying the tool.
+const LEVEL_PARAMS = {
+  0:   { eMin:65,  eMax:145, kStart:166, kDepth:10, trunk:7,  dur:0.78, peakT:38, speed:8.0 },
+  0.5: { eMin:85,  eMax:155, kStart:151, kDepth:13, trunk:12, dur:0.62, peakT:54, speed:11.0 },
+  1:   { eMin:100, eMax:165, kStart:139, kDepth:14, trunk:16, dur:0.50, peakT:66, speed:14.0 }
+};
+function paramsAtSkill(s){
+  s = clamp(s, 0, 1);
+  const [lo, hi, f] = s <= 0.5 ? [LEVEL_PARAMS[0], LEVEL_PARAMS[0.5], s / 0.5] : [LEVEL_PARAMS[0.5], LEVEL_PARAMS[1], (s - 0.5) / 0.5];
+  const out = {};
+  for (const k in lo) out[k] = lo[k] + (hi[k] - lo[k]) * f;
+  return out;
+}
+
+/** Build one synthetic clip (curves first, then metrics from the curves). */
+function syntheticClip(skill, r, group, participant){
+  const p = paramsAtSkill(skill);
+  const j = (v, s) => v + gauss(r) * s;               // add noise
+  const eMin = j(p.eMin, 6), eMax = j(p.eMax, 5), kStart = j(p.kStart, 5), kDepth = Math.max(3, j(p.kDepth, 3));
+  const trunkMax = Math.max(2, j(p.trunk, 2.5)), peakT = clamp(j(p.peakT, 6), 20, 85) / 100, vPeak = Math.max(3, j(p.speed, 1.1));
+  const dur = Math.max(0.3, j(p.dur, 0.06));
+  const elbow = [], knee = [], trunk = [], speed = [];
+  for (let k = 0; k <= 100; k++){
+    const u = k / 100;
+    const bump = u < peakT ? Math.sin(Math.PI / 2 * u / peakT) ** 2 : Math.cos(Math.PI / 2 * (u - peakT) / (1 - peakT)) ** 2;
+    speed.push(round1(vPeak * (SWING_FRAC + (1 - SWING_FRAC) * bump) + gauss(r) * 0.12));
+    elbow.push(round1(eMin + (eMax - eMin) * Math.exp(-(((u - (peakT + 0.06)) / 0.3) ** 2)) + gauss(r) * 0.8));
+    knee.push(round1(kStart - kDepth * Math.sin(Math.PI * Math.min(u / 0.7, 1)) + 6 * Math.max(0, u - 0.6) + gauss(r) * 0.6));
+    trunk.push(round1(trunkMax * (0.35 + 0.65 * Math.sin(Math.PI * clamp(u * 1.1, 0, 1))) + gauss(r) * 0.4));
+  }
+  const pk = speed.indexOf(Math.max(...speed));
+  const metrics = {
+    elbowMin: Math.min(...elbow), elbowMax: Math.max(...elbow),
+    elbowRange: Math.max(...elbow) - Math.min(...elbow),
+    elbowAtPeak: elbow[pk],
+    kneeMin: Math.min(...knee), kneeStart: knee[0],
+    trunkMax: Math.max(...trunk), duration: dur,
+    peakTiming: pk, peakSpeed: speed[pk]
+  };
+  for (const k in metrics) metrics[k] = Math.round(metrics[k] * 100) / 100;
+  return { id: "s" + Math.floor(r() * 1e9).toString(36) + Date.now().toString(36).slice(-3),
+           group, participant, date: new Date().toISOString(), source:"sample", file:"sample",
+           usablePct: Math.round(88 + r() * 12), arm:"right", metrics, curves:{ elbow, knee, trunk, speed } };
+}
+
+function generateSampleData(){
+  const r = rng(20261123);
+  const clips = [];
+  const levelSkill = { Beginner:0, Intermediate:0.5, Advanced:1 };
+  for (const g of LEVEL_GROUPS){
+    for (let i = 1; i <= 6; i++){
+      clips.push(syntheticClip(clamp(levelSkill[g] + gauss(r) * 0.06, 0, 1), r, g, `${g[0]}${String(i).padStart(2, "0")}`));
+    }
+  }
+  // Pre/post experiment: 10 participants, 5 swings each before and after practice
+  for (let p = 1; p <= 10; p++){
+    const pid = "P" + String(p).padStart(2, "0");
+    const pre = clamp(0.05 + r() * 0.3, 0, 1), gain = 0.1 + r() * 0.3;
+    for (let s = 0; s < 5; s++) clips.push(syntheticClip(pre, r, "Pre-training", pid));
+    for (let s = 0; s < 5; s++) clips.push(syntheticClip(pre + gain, r, "Post-training", pid));
+  }
+  return clips;
+}
+
+/* ---------------- E. Storage and statistics ---------------- */
+
+const STORE_KEY = "swingsync.v1.clips";
+let clips = [];
+
+function loadClips(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    clips = Array.isArray(arr) ? arr.filter(c => c && c.metrics && c.group) : [];
+  } catch (e){ console.warn("Could not read dataset", e); clips = []; }
+}
+function persistClips(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(clips)); return true; }
+  catch (e){ console.warn("Could not save dataset", e); return false; }
+}
+
+/** Mean of every metric for one group. */
+function groupStats(group){ return statsOf(clips.filter(c => c.group === group)); }
+function statsOf(g){
+  const avg = {}, spread = {};
+  for (const m of METRICS){
+    const vals = g.map(c => c.metrics[m.key]);
+    avg[m.key] = mean(vals);
+    spread[m.key] = sd(vals);
+  }
+  return { n: g.length, avg, sd: spread };
+}
+
+/** Mean curve (101 points) across clips. */
+function meanCurve(list, key){
+  const out = [];
+  for (let k = 0; k <= 100; k++){
+    const m = mean(list.map(c => c.curves && c.curves[key] ? c.curves[key][k] : NaN));
+    out.push(isNum(m) ? m : null);
+  }
+  return out;
+}
+
+function fmt(v, dp = 0){ return isNum(v) ? v.toFixed(dp) : "–"; }
+function fmtMetric(key, v){ const m = METRIC_BY_KEY[key]; return isNum(v) ? v.toFixed(m.dp) + m.unit : "–"; }
+function fmtDiff(key, d){
+  const m = METRIC_BY_KEY[key];
+  if (!isNum(d)) return "–";
+  const r = Number(d.toFixed(m.dp));          // sign follows the rounded value
+  return (r > 0 ? "+" : r < 0 ? "−" : "±") + Math.abs(r).toFixed(m.dp) + m.unit;
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+
+/* ---------------- F. Feedback rules ---------------- */
+// "higher" = this clip's value is above the benchmark, "lower" = below.
+const FEEDBACK = {
+  kneeStart: {
+    higher:"Your knees are straighter than the benchmark when the swing starts. Bend them more to load your legs; pushing up from the ground is where the swing's energy begins. Try split-step and knee-bend drills.",
+    lower:"You start the swing with more knee bend than the benchmark. Stand a little taller so your hips can turn freely, while keeping some bend to push from."
+  },
+  kneeMin: {
+    higher:"Your knees bend less than the benchmark. A deeper bend lets you push into the ground and transfer weight forward. Try knee-bend and weight-transfer drills: load the back leg, then drive into the front leg.",
+    lower:"Your knees bend more than the benchmark. Very deep bending can slow your rotation; aim for a comfortable athletic stance."
+  },
+  elbowAtPeak: {
+    higher:"Your arm is straighter than the benchmark at peak speed. A slightly bent elbow gives more control; relax the arm a little through the hitting zone.",
+    lower:"Your elbow is more bent than the benchmark at peak speed. A longer lever gives more racket speed (v = ωr), so extend the arm a little more through the hitting zone."
+  },
+  elbowMin: {
+    higher:"Your elbow never bends as much as the benchmark. Let the arm fold a little in the backswing so it can extend through the swing.",
+    lower:"Your elbow folds more than the benchmark in the backswing. Keep a more stable arm shape and let your body rotation drive the racket."
+  },
+  elbowMax: {
+    higher:"Your arm straightens more than the benchmark. Avoid locking the elbow; a fully straight arm is harder to control.",
+    lower:"Your arm stays more bent than the benchmark. Let it extend towards the target after the hitting zone."
+  },
+  elbowRange: {
+    higher:"Your elbow opens and closes more than the benchmark, so the arm may be doing work the body should do. Keep the arm shape steadier and turn the trunk.",
+    lower:"Your elbow moves less than the benchmark, which can mean a stiff arm. Relax the grip so the arm can whip through."
+  },
+  trunkMax: {
+    higher:"You lean more than the benchmark. Keep your head and chest over your base so your balance stays stable.",
+    lower:"You stay more upright than the benchmark. A slight forward lean helps move your weight into the shot."
+  },
+  duration: {
+    higher:"Your swing takes longer than the benchmark. Make the backswing more compact and accelerate smoothly through the hitting zone.",
+    lower:"Your swing is shorter than the benchmark. A fuller backswing gives more distance to build racket speed."
+  },
+  peakTiming: {
+    higher:"Your wrist reaches top speed later in the swing than the benchmark. Start the forward swing a little earlier so speed peaks near contact, not after it.",
+    lower:"Your wrist reaches top speed earlier than the benchmark, so the swing slows down before contact. Let speed build in order: legs, hips, trunk, then arm (the kinetic chain)."
+  },
+  peakSpeed: {
+    higher:"Your peak wrist speed is higher than the benchmark. Good; check that you stay balanced and in control.",
+    lower:"Your peak wrist speed is lower than the benchmark. Use hip and trunk rotation (the kinetic chain) to add speed, and keep the grip relaxed during shadow swings."
+  }
+};
+
+/** Compare metrics with a benchmark and return rows + top-two feedback. */
+function compareMetrics(metrics, avg){
+  const rows = METRICS.map(m => {
+    const v = metrics[m.key], b = avg[m.key];
+    const ok = isNum(v) && isNum(b);
+    const diff = ok ? v - b : NaN;
+    return { key:m.key, label:m.label, value:v, bench:b, diff,
+             ratio: ok ? Math.abs(diff) / m.tol : NaN,
+             status: !ok ? "na" : Math.abs(diff) <= m.tol ? "close" : "check" };
+  });
+  const top = rows.filter(r => r.status === "check").sort((a, b) => b.ratio - a.ratio).slice(0, 2)
+    .map(r => ({ ...r, text: FEEDBACK[r.key][r.diff > 0 ? "higher" : "lower"] }));
+  return { rows, top };
+}
+
+/* ---------------- F2. Digital coach ---------------- */
+// Each rule: title (the fault in plain words), why it matters, a short cue, a drill and reps.
+// "higher" = this swing's value is above the target, "lower" = below.
+const COACH = {
+  kneeStart: {
+    higher:{ title:"Legs are too straight when the swing starts", why:"Straight legs cannot push. Forehand power starts with pushing up and forward from bent knees; without it, the arm has to do all the work.", cue:"Sit, then swing.", drill:"Sit-and-swing: hold an athletic half-squat for 3 seconds, then swing from that height without standing up first.", reps:"3 sets of 8" },
+    lower:{ title:"Sitting too low at the start", why:"Very deep knees at the start make it hard to turn your hips and stay balanced.", cue:"Tall chest, soft knees.", drill:"Mirror set-up: stand so your knees are just over your toes, check it, then swing.", reps:"2 sets of 10" }
+  },
+  kneeMin: {
+    higher:{ title:"Not enough knee bend when you load", why:"Bending and then pushing into the ground is the first link of the kinetic chain. Less bend means less push, so less racket speed.", cue:"Load the back leg.", drill:"Load-and-drive: step out, sink onto your back leg until you feel the thigh working, then drive forward into the swing.", reps:"3 sets of 8" },
+    lower:{ title:"Bending too deep", why:"Very deep bending slows your rotation and makes it hard to recover for the next ball.", cue:"Athletic, not squat.", drill:"Half-depth swings: bend only until your knees cover your toes, then swing.", reps:"2 sets of 10" }
+  },
+  trunkMax: {
+    higher:{ title:"Upper body tips too far", why:"When the upper body tips, your head moves and the contact point changes from swing to swing.", cue:"Head still, chest over feet.", drill:"Balance finish: swing and hold the finish for 3 seconds without stepping or wobbling.", reps:"2 sets of 10" },
+    lower:{ title:"Body stays too upright", why:"A slight forward lean moves your weight into the shot instead of away from it.", cue:"Nose over the front knee.", drill:"Step-in swings: step towards the target with the front foot and let your chest move over it as you swing.", reps:"2 sets of 10" }
+  },
+  peakTiming: {
+    higher:{ title:"Speed comes too late", why:"Racket speed should peak around contact. If it peaks late, the ball meets a racket that is still speeding up.", cue:"Turn early, fast through.", drill:"Pause-and-go: take the racket back, pause 1 second, then accelerate the whole body forward and finish over your shoulder.", reps:"3 sets of 8" },
+    lower:{ title:"Speed peaks too early, then slows down", why:"If speed peaks early, the racket is already slowing at contact. The order should be legs, hips, trunk, then arm, not arm first.", cue:"Hips first, hand last.", drill:"Hip-turn swings: hold the racket across your chest and turn hips then shoulders; add the arm only for the last 5 reps.", reps:"3 sets of 8" }
+  },
+  duration: {
+    higher:{ title:"Swing is long and slow", why:"A long, slow swing is hard to time against a real ball.", cue:"Compact back, fast forward.", drill:"Unit-turn swings: turn your shoulders with the racket in front of you (no big loop behind), then swing forward.", reps:"3 sets of 8" },
+    lower:{ title:"Swing is short and rushed", why:"A very short swing gives the racket no distance to build speed and often stops at contact.", cue:"Finish over the shoulder.", drill:"Full-finish swings: always end with the racket over your opposite shoulder and hold it for 2 seconds.", reps:"2 sets of 10" }
+  },
+  elbowAtPeak: {
+    higher:{ title:"Arm is locked straight at contact", why:"A fully straight arm is stiff and harder to control. A slight bend absorbs the ball and steers the racket.", cue:"Soft elbow.", drill:"Relaxed-arm swings at 70% speed with grip pressure 3 out of 10.", reps:"2 sets of 10" },
+    lower:{ title:"Elbow is cramped at contact", why:"A longer lever gives more racket speed (v = ωr). A cramped elbow usually means the contact point is too close to your body.", cue:"Hit out in front.", drill:"Contact-point marker: place a cone or water bottle one arm's length in front of your front hip and swing through that spot.", reps:"3 sets of 8" }
+  },
+  elbowMin: {
+    higher:{ title:"Arm is too stiff in the backswing", why:"The arm needs to fold a little so it can unfold into the swing.", cue:"Fold, then extend.", drill:"Slow-motion swings at half speed, feeling the elbow bend in the backswing and straighten into contact.", reps:"2 sets of 10" },
+    lower:{ title:"Elbow folds too much in the backswing", why:"A collapsed arm shortens the lever and adds timing errors.", cue:"Keep the space.", drill:"Space check: in the backswing, keep your hitting hand about a forearm's length away from your body, then swing.", reps:"2 sets of 10" }
+  },
+  elbowMax: {
+    higher:{ title:"Arm snaps straight in the follow-through", why:"Snapping the elbow straight is hard to control and can strain the joint.", cue:"Wrap, don't snap.", drill:"Wrap finish: let the racket wrap around your opposite shoulder with a relaxed arm.", reps:"2 sets of 10" },
+    lower:{ title:"Arm never extends towards the target", why:"Extending after contact keeps the racket on the ball's line for longer, which gives more control.", cue:"Reach to the target.", drill:"Freeze at extension: swing, stop with your arm reaching towards the target for 1 second, then finish.", reps:"2 sets of 10" }
+  },
+  elbowRange: {
+    higher:{ title:"Too much arm, not enough body", why:"When the elbow opens and closes a lot, the arm is doing work the body should do, and contact becomes inconsistent.", cue:"Body turns, arm rides.", drill:"Quiet-arm swings: keep the arm shape fixed and let only the hips and shoulders turn the racket.", reps:"3 sets of 8" },
+    lower:{ title:"Arm is too stiff", why:"A stiff arm cannot whip. Relaxed muscles move faster.", cue:"Loose grip.", drill:"Grip-pressure ladder: swing at grip pressure 7, then 5, then 3 out of 10, and keep 3.", reps:"3 rounds" }
+  },
+  peakSpeed: {
+    lower:{ title:"Racket-hand speed is low", why:"Speed comes from the legs and body turning in order, not from muscling the arm.", cue:"Push, turn, then swing.", drill:"Speed ladder: 5 swings at 50%, 5 at 80%, 5 at 100%, staying balanced at the finish every time.", reps:"2 rounds" }
+  }
+};
+const STRENGTH = {
+  kneeStart:"Good athletic knee bend at the start", kneeMin:"Good loading into the ground",
+  trunkMax:"Stable posture", peakTiming:"Good timing: speed peaks at the right moment",
+  duration:"Good swing rhythm and length", elbowAtPeak:"Good arm shape at contact",
+  elbowMin:"Good arm shape in the backswing", elbowMax:"Good extension towards the target",
+  elbowRange:"Relaxed, controlled arm", peakSpeed:"Good racket-hand speed"
+};
+const FAMILY = { kneeStart:"legs", kneeMin:"legs", trunkMax:"trunk", peakTiming:"rhythm", duration:"rhythm",
+                 elbowAtPeak:"arm", elbowMin:"arm", elbowMax:"arm", elbowRange:"arm", peakSpeed:"speed" };
+// Kinetic-chain order: fix the legs before the arm
+const CHAIN_W = { kneeStart:1.3, kneeMin:1.25, trunkMax:1.1, peakTiming:1.15, duration:1.0,
+                  elbowAtPeak:1.05, elbowRange:0.95, elbowMin:0.9, elbowMax:0.85, peakSpeed:1.0 };
+const GOAL_W = {
+  technique:{},
+  power:{ kneeMin:1.3, kneeStart:1.2, peakSpeed:1.4, peakTiming:1.3 },
+  control:{ elbowRange:1.3, trunkMax:1.3, duration:1.2, elbowMax:1.2 }
+};
+const GOAL_TEXT = { technique:"cleaner technique", power:"more power", control:"more control and consistency" };
+const nextLevel = l => l === "Beginner" ? "Intermediate" : "Advanced";
+
+/** Built-in provisional targets per level (same starting values as the sample data). */
+function defaultTargets(level){
+  const p = paramsAtSkill({ Beginner:0, Intermediate:0.5, Advanced:1 }[level] ?? 1);
+  return { elbowMin:p.eMin, elbowMax:p.eMax, elbowRange:p.eMax - p.eMin, elbowAtPeak:p.eMin + (p.eMax - p.eMin) * 0.96,
+           kneeMin:p.kStart - p.kDepth, kneeStart:p.kStart, trunkMax:p.trunk, duration:p.dur, peakTiming:p.peakT, peakSpeed:p.speed };
+}
+
+/** Targets for a level: your recorded clips first, then sample data, then built-in values. Same angle method only. */
+function coachTargets(level, angleMode){
+  const same = c => c.group === level && (c.angleMode || "2d") === angleMode;
+  const rec = clips.filter(c => same(c) && c.source !== "sample");
+  if (rec.length >= 3) return { avg: statsOf(rec).avg, source:`${rec.length} recorded ${level} swings`, provisional:false };
+  const all = clips.filter(same);
+  if (all.length >= 3) return { avg: statsOf(all).avg, source:`${level} benchmark (n=${all.length}, includes sample data)`, provisional:true };
+  return { avg: defaultTargets(level), source:"built-in starting values", provisional:true };
+}
+
+/** Per-metric score: 100 on target, 85 at the tolerance edge, -25 per extra tolerance width. */
+const metricScore = ratio => ratio <= 1 ? 100 - 15 * ratio : Math.max(0, 85 - 25 * (ratio - 1));
+function scoreMetrics(metrics, avg){
+  const s = METRICS.map(m => {
+    const v = metrics[m.key], b = avg[m.key];
+    return isNum(v) && isNum(b) ? metricScore(Math.abs(v - b) / m.tol) : NaN;
+  });
+  const ms = mean(s);
+  return isNum(ms) ? Math.round(ms) : null;
+}
+
+/** Build the coaching plan: score, strengths and up to three prioritised fixes. */
+function buildCoachPlan(A, avg, goal, studyWeights){
+  const rel = A.reliability || {};
+  const lowRel = key => (FAMILY[key] === "arm" && isNum(rel.elbow) && rel.elbow < 50) ||
+                        (FAMILY[key] === "legs" && isNum(rel.knee) && rel.knee < 50);
+  const rows = METRICS.map(m => {
+    const v = A.metrics[m.key], b = avg[m.key];
+    const ok = isNum(v) && isNum(b);
+    const diff = ok ? v - b : NaN, ratio = ok ? Math.abs(diff) / m.tol : NaN;
+    const sw = studyWeights && isNum(studyWeights[m.key]) ? studyWeights[m.key] : 1;
+    return { key:m.key, m, value:v, bench:b, diff, ratio, dir: diff > 0 ? "higher" : "lower",
+             priority: ok ? ratio * CHAIN_W[m.key] * ((GOAL_W[goal] || {})[m.key] || 1) * sw : NaN,
+             unreliable: lowRel(m.key) };
+  });
+  const valid = rows.filter(r => isNum(r.ratio));
+  const fixes = [], used = new Set();
+  valid.filter(r => r.ratio > 1 && !r.unreliable && COACH[r.key][r.dir])
+       .sort((a, b) => b.priority - a.priority)
+       .forEach(r => { if (fixes.length < 3 && !used.has(FAMILY[r.key])){ used.add(FAMILY[r.key]); fixes.push({ ...r, rule: COACH[r.key][r.dir] }); } });
+  const strengths = [], usedS = new Set();
+  valid.filter(r => (r.ratio <= 1 || (r.key === "peakSpeed" && r.diff > 0)) && !r.unreliable)
+       .sort((a, b) => a.ratio - b.ratio)
+       .forEach(r => { if (strengths.length < 3 && !usedS.has(FAMILY[r.key])){ usedS.add(FAMILY[r.key]); strengths.push(STRENGTH[r.key]); } });
+  return { rows, fixes, strengths, score: scoreMetrics(A.metrics, avg),
+           skipped: rows.filter(r => r.unreliable && r.ratio > 1).map(r => r.m.label) };
+}
+
+/** Frame index that best shows a metric (used by "Show me"). */
+function metricFrame(A, key){
+  const { start, peak, end } = A.swing, S = A.series;
+  const pick = (arr, better) => { let best = -1; for (let i = start; i <= end; i++) if (isNum(arr[i]) && (best < 0 || better(arr[i], arr[best]))) best = i; return best < 0 ? peak : best; };
+  const knee = S.kneeL.map((v, i) => mean([v, S.kneeR[i]]));
+  switch (key){
+    case "kneeStart": case "duration": return start;
+    case "kneeMin": return pick(knee, (a, b) => a < b);
+    case "elbowMin": case "elbowRange": return pick(S.elbow, (a, b) => a < b);
+    case "elbowMax": return pick(S.elbow, (a, b) => a > b);
+    case "trunkMax": return pick(S.trunk, (a, b) => a > b);
+    default: return peak;
+  }
+}
+
+/* ---------------- G. MediaPipe loader and video processing ---------------- */
+
+const MP_VERSION = "0.10.14";
+const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
+const MODEL_URLS = {
+  full:  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
+  heavy: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task"
+};
+let landmarker = null, landmarkerPromise = null, landmarkerKey = "";
+let mpTimestamp = 0;           // MediaPipe needs strictly increasing timestamps
+
+/** Load the pose model lazily, the first time it is needed (reloads if the model choice changes). */
+async function getLandmarker(onStatus, key = "full"){
+  if (landmarkerKey !== key){
+    if (landmarker){ try { landmarker.close(); } catch (e){} }
+    landmarker = null; landmarkerPromise = null; landmarkerKey = key;
+  }
+  if (landmarker) return landmarker;
+  const MODEL_URL = MODEL_URLS[key] || MODEL_URLS.full;
+  if (!landmarkerPromise){
+    landmarkerPromise = (async () => {
+      onStatus(`Downloading the ${key} pose model (first time only)…`);
+      let vision;
+      try { vision = await import(`${MP_BASE}/vision_bundle.mjs`); }
+      catch (e){ throw new Error("Could not download MediaPipe from cdn.jsdelivr.net. Check your internet connection and try again."); }
+      let fileset;
+      try { fileset = await vision.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`); }
+      catch (e){ throw new Error("Could not load the MediaPipe runtime files. Check your connection, or if you are viewing this inside Claude, open the HTML file directly in Chrome."); }
+      const opts = delegate => ({
+        baseOptions:{ modelAssetPath: MODEL_URL, delegate },
+        runningMode:"VIDEO", numPoses:1,
+        minPoseDetectionConfidence:0.5, minPosePresenceConfidence:0.5, minTrackingConfidence:0.5
+      });
+      try { return await vision.PoseLandmarker.createFromOptions(fileset, opts("GPU")); }
+      catch (e){
+        console.warn("GPU delegate failed, trying CPU", e);
+        try { return await vision.PoseLandmarker.createFromOptions(fileset, opts("CPU")); }
+        catch (e2){ throw new Error("The pose model could not be downloaded from storage.googleapis.com. Check your connection, or if you are viewing this inside Claude, open the HTML file directly in Chrome."); }
+      }
+    })();
+  }
+  try { landmarker = await landmarkerPromise; }
+  catch (e){ landmarkerPromise = null; throw e; }   // allow retry
+  return landmarker;
+}
+
+/** Seek the video and wait until the frame is ready. */
+function seekTo(video, t){
+  return new Promise(resolve => {
+    if (Math.abs(video.currentTime - t) < 1e-4 && video.readyState >= 2) return resolve();
+    let done = false;
+    const finish = () => { if (done) return; done = true; video.removeEventListener("seeked", finish); clearTimeout(timer); resolve(); };
+    const timer = setTimeout(finish, 4000);
+    video.addEventListener("seeked", finish);
+    video.currentTime = t;
+  });
+}
+
+/* ---------------- H. Drawing ---------------- */
+
+/** Prepare a canvas for crisp drawing at its CSS size. */
+function prepCanvas(c){
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(10, c.clientWidth), h = Math.max(10, c.clientHeight);
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)){
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  }
+  const ctx = c.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+/** Pick about `count` round tick values between lo and hi. */
+function niceTicks(lo, hi, count = 5){
+  const span = hi - lo || 1;
+  const raw = span / count, pow = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * pow).find(s => s >= raw) || raw;
+  const ticks = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
+  return ticks;
+}
+
+/**
+ * Generic line chart.
+ * opt = { xs, series:[{label,data,color,dash,width,alpha,noLegend}], xMin,xMax,yMin,yMax,
+ *         shade:[x0,x1], cursor, hline:{y,label}, marker:{x,y,label}, xLabel, yLabel, empty }
+ */
+function drawChart(canvas, opt){
+  const { ctx, w, h } = prepCanvas(canvas);
+  const font = "12px " + getComputedStyle(document.body).fontFamily;
+  ctx.font = font;
+  const all = opt.series.flatMap(s => finite(s.data.map(v => v === null ? NaN : v)));
+  if (!all.length){
+    ctx.fillStyle = tok("--cv-muted"); ctx.textAlign = "center"; ctx.font = "14px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillText(opt.empty || "No data yet", w / 2, h / 2);
+    return;
+  }
+
+  // Legend (top), wraps onto several lines if needed
+  const legendItems = opt.series.filter(s => !s.noLegend);
+  let lx = 48, ly = 14, legendRows = 1;
+  const positions = [];
+  for (const s of legendItems){
+    const tw = 26 + ctx.measureText(s.label).width + 16;
+    if (lx + tw > w - 8 && lx > 48){ lx = 48; ly += 18; legendRows++; }
+    positions.push({ s, x:lx, y:ly }); lx += tw;
+  }
+  const pad = { l:46, r:14, t: 14 + legendRows * 18, b: 34 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  let yMin = opt.yMin ?? Math.min(...all), yMax = opt.yMax ?? Math.max(...all);
+  if (opt.hline) { yMin = Math.min(yMin, opt.hline.y); yMax = Math.max(yMax, opt.hline.y); }
+  if (yMax - yMin < 1e-6){ yMin -= 1; yMax += 1; }
+  const yp = (yMax - yMin) * 0.08; yMin -= opt.yMin !== undefined ? 0 : yp; yMax += yp;
+  const xMin = opt.xMin, xMax = opt.xMax;
+  const X = x => pad.l + (x - xMin) / ((xMax - xMin) || 1) * pw;
+  const Y = y => pad.t + (1 - (y - yMin) / (yMax - yMin)) * ph;
+
+  // Shaded swing window
+  if (opt.shade){
+    ctx.fillStyle = tok("--cv-swing-band");
+    const x0 = X(opt.shade[0]), x1 = X(opt.shade[1]);
+    ctx.fillRect(x0, pad.t, Math.max(1, x1 - x0), ph);
+  }
+
+  // Grid + axes labels
+  ctx.strokeStyle = tok("--cv-grid"); ctx.lineWidth = 1; ctx.fillStyle = tok("--cv-muted");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const t of niceTicks(yMin, yMax, 4)){
+    const y = Y(t); if (y < pad.t - 1 || y > pad.t + ph + 1) continue;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+    ctx.fillText(String(t), pad.l - 6, y);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const t of niceTicks(xMin, xMax, 5)){
+    const x = X(t); if (x < pad.l - 1 || x > pad.l + pw + 1) continue;
+    ctx.fillText(String(t), x, pad.t + ph + 6);
+  }
+  ctx.strokeStyle = tok("--cv-axis");
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
+  if (opt.xLabel){ ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText(opt.xLabel, pad.l + pw, h - 2); }
+  if (opt.yLabel){ ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText(opt.yLabel, 4, h - 2); }
+
+  // Threshold line
+  if (opt.hline){
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = tok("--cv-warn");
+    const y = Y(opt.hline.y);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+    ctx.fillStyle = tok("--cv-warn"); ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+    ctx.fillText(opt.hline.label, pad.l + pw - 4, y - 2);
+    ctx.restore();
+  }
+
+  // Lines
+  ctx.save();
+  ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+  for (const s of opt.series){
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 2; ctx.setLineDash(s.dash || []);
+    ctx.globalAlpha = s.alpha ?? 1; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath();
+    let pen = false;
+    s.data.forEach((v, i) => {
+      if (!isNum(v)){ pen = false; return; }
+      const x = X(opt.xs[i]), y = Y(v);
+      if (pen) ctx.lineTo(x, y); else { ctx.moveTo(x, y); pen = true; }
+    });
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1; ctx.setLineDash([]);
+
+  // Peak marker
+  if (opt.marker && isNum(opt.marker.y)){
+    const x = X(opt.marker.x), y = Y(opt.marker.y);
+    ctx.fillStyle = tok("--cv-ink"); ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.textAlign = x > pad.l + pw - 80 ? "right" : "left"; ctx.textBaseline = "bottom";
+    ctx.fillText(opt.marker.label, x + (ctx.textAlign === "left" ? 6 : -6), y - 4);
+  }
+
+  // Current-time cursor
+  if (isNum(opt.cursor)){
+    const x = X(opt.cursor);
+    ctx.strokeStyle = tok("--cv-ink"); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+  }
+
+  // Legend
+  ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillStyle = tok("--cv-ink");
+  for (const { s, x, y } of positions){
+    ctx.strokeStyle = s.color; ctx.lineWidth = Math.min(3, s.width || 2); ctx.setLineDash(s.dash || []);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 22, y); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillText(s.label, x + 26, y);
+  }
+}
+
+/** Rounded label box used on the stick figure. */
+function labelBox(ctx, text, x, y, size){
+  ctx.font = `600 ${size}px ${getComputedStyle(document.body).fontFamily}`;
+  const tw = ctx.measureText(text).width, padX = size * 0.45, bh = size * 1.5;
+  let bx = x + size * 0.6, by = y - bh / 2;
+  if (bx + tw + padX * 2 > ctx.canvas.width) bx = x - size * 0.6 - tw - padX * 2;
+  by = clamp(by, 2, ctx.canvas.height - bh - 2);
+  ctx.fillStyle = tok("--cv-tip");
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(bx, by, tw + padX * 2, bh, size * 0.35); else ctx.rect(bx, by, tw + padX * 2, bh);
+  ctx.fill();
+  ctx.fillStyle = tok("--cv-white"); ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  ctx.fillText(text, bx + padX, by + bh / 2);
+}
+
+/* ---------------- I. Lab UI ---------------- */
+
+const $ = id => document.getElementById(id);
+const state = {
+  file:null, url:null, W:0, H:0,
+  frames:null, fps:30, analysis:null,
+  processing:false, cancel:false, lastIdx:-1,
+  rec:null, savedId:null, coachSpeech:""
+};
+
+/* Player profile (stored on this device) */
+const PROFILE_KEY = "swingsync.v1.profile";
+let profile = { id:"", heightCm:null, level:"Beginner", goal:"technique" };
+function loadProfile(){
+  try { const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null"); if (p && typeof p === "object") profile = { ...profile, ...p }; }
+  catch (e){ console.warn("Could not read profile", e); }
+}
+function saveProfile(){ try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (e){} }
+function showProfile(){
+  $("pfId").value = profile.id || "";
+  $("pfHeight").value = isNum(profile.heightCm) ? profile.heightCm : "";
+  $("pfLevel").value = profile.level; $("pfGoal").value = profile.goal;
+  syncSaveDefaults();
+}
+function syncSaveDefaults(){
+  if (profile.id) $("saveId").value = profile.id;
+  $("saveGroup").value = profile.level;
+}
+function readProfile(){
+  const raw = $("pfHeight").value.trim(), h = Number(raw);
+  const note = $("profileNote");
+  if (raw && !(h >= 120 && h <= 220)){ note.textContent = "Height must be between 120 and 220 cm"; note.style.color = "var(--err)"; }
+  else { note.textContent = "Saved on this device only"; note.style.color = ""; }
+  profile = { id: $("pfId").value.trim(), heightCm: h >= 120 && h <= 220 ? h : null, level: $("pfLevel").value, goal: $("pfGoal").value };
+  saveProfile(); syncSaveDefaults();
+}
+
+function setStatus(msg, kind = ""){
+  const el = $("status");
+  el.className = "status" + (kind ? " " + kind : "");
+  el.textContent = msg;
+}
+function setProgress(p){
+  const box = $("progress");
+  if (p === null){ box.style.display = "none"; return; }
+  box.style.display = "block"; box.firstElementChild.style.width = (p * 100).toFixed(1) + "%";
+}
+
+/** Load a video file chosen by the user. */
+function loadFile(file){
+  if (!file) return;
+  if (!file.type.startsWith("video/") && !/\.(mp4|mov|webm|m4v|ogv)$/i.test(file.name)){
+    setStatus("That file does not look like a video. Please choose an MP4, MOV or WebM file.", "err");
+    return;
+  }
+  if (state.processing) state.cancel = true;
+  if (state.url) URL.revokeObjectURL(state.url);
+  state.file = file; state.url = URL.createObjectURL(file);
+  state.frames = null; state.analysis = null; state.lastIdx = -1;
+  const v = $("video");
+  v.src = state.url;
+  $("fileName").textContent = file.name;
+  setStatus("Loading video…");
+  resetResults();
+}
+
+function onVideoLoaded(){
+  const v = $("video");
+  state.W = v.videoWidth; state.H = v.videoHeight;
+  if (!state.W || !state.H){ setStatus("This video could not be read. Try converting it to MP4 (H.264).", "err"); return; }
+  const stage = $("stage");
+  stage.style.aspectRatio = `${state.W} / ${state.H}`;
+  stage.style.width = `min(100%, ${(70 * state.W / state.H).toFixed(2)}vh)`;
+  const c = $("figCanvas"); c.width = state.W; c.height = state.H;
+  $("stageEmpty").style.display = "none";
+  ["playBtn", "scrub", "analyseBtn", "prevFrame", "nextFrame"].forEach(id => $(id).disabled = false);
+  v.playbackRate = Number($("speedSel").value);
+  const d = v.duration;
+  if (d > 30) setStatus(`Video loaded (${d.toFixed(1)} s). Long clips take a while; trim to one swing for best results. Press "Analyse swing".`, "warn");
+  else setStatus(`Video loaded (${d.toFixed(1)} s, ${state.W}×${state.H}). Press "Analyse swing" to detect the pose.`);
+  drawFigure();
+}
+
+/** Run MediaPipe on every sampled frame of the video. */
+async function runAnalysis(){
+  if (state.processing || !state.url) return;
+  const v = $("video");
+  state.processing = true; state.cancel = false;
+  $("analyseBtn").disabled = true; $("cancelBtn").style.display = "";
+  v.pause(); updatePlayBtn();
+  state.savedId = null;
+  try {
+    const lmk = await getLandmarker(msg => setStatus(msg), $("modelSel").value);
+    if (state.cancel) throw new Error("cancelled");
+    const fps = Number($("fpsSel").value);
+    const dur = v.duration;
+    const count = Math.max(1, Math.floor(dur * fps));
+    const frames = [];
+    setStatus("Detecting body key points… 0%");
+    setProgress(0);
+    for (let i = 0; i < count; i++){
+      if (state.cancel) throw new Error("cancelled");
+      const t = Math.min(i / fps, Math.max(0, dur - 0.001));
+      await seekTo(v, t);
+      mpTimestamp += Math.max(1, Math.round(1000 / fps));
+      let pose = null, world = null;
+      try {
+        const r = lmk.detectForVideo(v, mpTimestamp);
+        pose = r && r.landmarks && r.landmarks[0] ? r.landmarks[0] : null;
+        world = r && r.worldLandmarks && r.worldLandmarks[0] ? r.worldLandmarks[0] : null;
+      } catch (e){ console.warn("Frame skipped", e); }
+      frames.push({ t,
+        lm: pose ? pose.map(q => ({ x:q.x * state.W, y:q.y * state.H, v: q.visibility ?? 1, nx:q.x, ny:q.y, z:q.z ?? 0 })) : null,
+        wl: pose && world ? world.map(q => ({ x:q.x, y:q.y, z:q.z })) : null });
+      if (i % 3 === 0 || i === count - 1){
+        setProgress((i + 1) / count);
+        setStatus(`Detecting body key points… ${Math.round((i + 1) / count * 100)}%`);
+      }
+    }
+    state.frames = frames; state.fps = fps;
+    recompute();
+    await seekTo(v, state.analysis && state.analysis.swing ? state.analysis.times[state.analysis.swing.start] : 0);
+  } catch (e){
+    if (e.message === "cancelled") setStatus("Analysis cancelled.", "warn");
+    else { console.error(e); setStatus(e.message || "Something went wrong during analysis.", "err"); }
+  } finally {
+    state.processing = false; setProgress(null);
+    $("analyseBtn").disabled = !state.url; $("cancelBtn").style.display = "none";
+    $("analyseBtn").textContent = state.frames ? "Analyse again" : "Analyse swing";
+  }
+}
+
+/** Recompute metrics from stored landmarks (e.g. after changing the arm). */
+function recompute(){
+  if (!state.frames) return;
+  const A = analyseFrames(state.frames, $("armSel").value,
+    { heightCm: profile.heightCm, angleMode: $("angleSel").value, W: state.W, H: state.H });
+  state.analysis = A; state.lastIdx = -1;
+  state.rec = recordingChecks(A, $("video").duration);
+  const q = A.usablePct;
+  $("qualityBar").style.width = q.toFixed(0) + "%";
+  $("qualityVal").textContent = q.toFixed(0) + "%";
+  $("armLabel").textContent = `Swinging arm: ${A.arm}${$("armSel").value === "auto" ? " (auto)" : ""}`;
+  if (!state.frames.some(f => f.lm)){
+    setStatus("No person was found in this video. Make sure your whole body is visible and well lit.", "err");
+  } else if (!A.swing){
+    setStatus(`Pose found in ${q.toFixed(0)}% of frames, but no clear swing was detected. Try a clip with one full forehand, or pick the swinging arm manually.`, "warn");
+  } else if (q < 60){
+    setStatus(`Swing found, but only ${q.toFixed(0)}% of frames were usable. Results may be unreliable; film side-on with your whole body in frame.`, "warn");
+  } else {
+    setStatus(`Done. Swing found from ${A.times[A.swing.start].toFixed(2)} s to ${A.times[A.swing.end].toFixed(2)} s, with ${q.toFixed(0)}% usable frames.`, "ok");
+  }
+  $("saveBtn").disabled = !A.metrics;
+  $("lmBtn").disabled = !state.frames.some(f => f.lm);
+  renderMetrics(); renderRecCheck(); renderCompare(); drawCharts(); drawFigure(); renderOverlay();
+}
+
+function renderRecCheck(){
+  const box = $("recBox"), R = state.rec;
+  if (!state.analysis || !R){ box.innerHTML = '<div class="empty">After analysis, your clip is checked against the recording guide.</div>'; $("recScore").textContent = ""; return; }
+  const icon = { ok:"✓", warn:"!", err:"✕" };
+  box.innerHTML = `<ul class="checklist">${R.checks.map(c => `<li><span class="ck ${c.status}" aria-label="${c.status === "ok" ? "passed" : c.status === "warn" ? "warning" : "failed"}">${icon[c.status]}</span>
+    <div><div class="lbl">${esc(c.label)}</div><div class="muted">${esc(c.detail)}</div></div></li>`).join("")}</ul>
+    ${R.score < 70 ? '<p class="small" style="margin:10px 0 0;color:var(--warn)">Re-recording with the <a href="#guide">recording guide</a> will make the coaching more accurate.</p>' : ""}`;
+  $("recScore").textContent = `${R.checks.filter(c => c.status === "ok").length} of ${R.checks.length} passed`;
+}
+
+function resetResults(){
+  state.rec = null;
+  $("qualityBar").style.width = "0"; $("qualityVal").textContent = "–";
+  $("armLabel").textContent = "";
+  ["liveElbow", "liveTrunk", "liveKneeL", "liveKneeR", "liveSpeed"].forEach(id => $(id).textContent = "–");
+  $("phaseTag").textContent = "No data"; $("phaseTag").className = "phase";
+  $("saveBtn").disabled = true; $("lmBtn").disabled = true;
+  $("analyseBtn").textContent = "Analyse swing";
+  renderMetrics(); renderRecCheck(); renderCompare(); drawCharts(); renderOverlay();
+}
+
+/** Index of the analysed frame closest to time t. */
+function frameIndexAt(t){
+  const T = state.analysis ? state.analysis.times : null;
+  if (!T || !T.length) return -1;
+  let lo = 0, hi = T.length - 1;
+  while (lo < hi){ const m = (lo + hi) >> 1; if (T[m] < t) lo = m + 1; else hi = m; }
+  if (lo > 0 && Math.abs(T[lo - 1] - t) < Math.abs(T[lo] - t)) lo--;
+  return lo;
+}
+
+/** Draw the stick figure, highlighted arm, wrist path and angle labels. */
+function drawFigure(){
+  const c = $("figCanvas"); if (!c.width) return;
+  const ctx = c.getContext("2d");
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, c.width, c.height);
+  const figOnly = $("figOnly").checked;
+  const A = state.analysis;
+  if (!A || !state.frames){
+    if (figOnly && state.url){
+      ctx.fillStyle = tok("--cv-muted"); ctx.font = `${Math.round(c.width / 30)}px sans-serif`; ctx.textAlign = "center";
+      ctx.fillText("Analyse the swing to see the stick figure", c.width / 2, c.height / 2);
+    }
+    return;
+  }
+  const i = frameIndexAt($("video").currentTime);
+  const f = state.frames[i];
+  const base = Math.max(c.width, c.height);
+  const lw = Math.max(2, base / 260), r = lw * 1.6, fs = Math.max(12, Math.round(base / 45));
+  const S = A.arm === "right" ? { sh:12, el:14, wr:16 } : { sh:11, el:13, wr:15 };
+  const bodyColor = figOnly ? tok("--cv-ink") : tok("--cv-white");
+  const armColor = figOnly ? tok("--cv-arm-light") : tok("--cv-arm");
+
+  // Wrist path during the swing: faint full path + bright traversed part
+  if (A.swing){
+    const { start, end } = A.swing;
+    const path = (from, to) => {
+      ctx.beginPath(); let pen = false;
+      for (let k = from; k <= to; k++){
+        const p = A.wrist[k];
+        if (!p){ pen = false; continue; }
+        if (pen) ctx.lineTo(p.x, p.y); else { ctx.moveTo(p.x, p.y); pen = true; }
+      }
+      ctx.stroke();
+    };
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = figOnly ? tok("--cv-bone-light") : tok("--cv-bone-dark");
+    ctx.lineWidth = lw; ctx.setLineDash([lw * 2, lw * 2]);
+    path(start, end);
+    ctx.setLineDash([]);
+    if (i >= start){
+      ctx.strokeStyle = armColor; ctx.lineWidth = lw * 1.4;
+      path(start, Math.min(i, end));
+    }
+  }
+
+  if (!f || !f.lm){
+    labelBox(ctx, "No pose in this frame", c.width * 0.02, c.height * 0.06, fs);
+    return;
+  }
+  const lm = f.lm;
+  const vis = k => visible(lm, k);
+  const isArm = (a, b) => (a === S.sh && b === S.el) || (a === S.el && b === S.wr);
+
+  // Bones (dark outline first for contrast over video)
+  for (const [a, b] of BONES){
+    if (!vis(a) || !vis(b)) continue;
+    const arm = isArm(a, b);
+    if (!figOnly){
+      ctx.strokeStyle = tok("--cv-halo"); ctx.lineWidth = (arm ? lw * 2.2 : lw) + lw * 1.2;
+      ctx.beginPath(); ctx.moveTo(lm[a].x, lm[a].y); ctx.lineTo(lm[b].x, lm[b].y); ctx.stroke();
+    }
+    ctx.strokeStyle = arm ? armColor : bodyColor; ctx.lineWidth = arm ? lw * 2.2 : lw;
+    ctx.beginPath(); ctx.moveTo(lm[a].x, lm[a].y); ctx.lineTo(lm[b].x, lm[b].y); ctx.stroke();
+  }
+  // Head
+  if (vis(0)){
+    ctx.strokeStyle = bodyColor; ctx.lineWidth = lw;
+    const hr = vis(11) && vis(12) ? Math.hypot(lm[11].x - lm[12].x, lm[11].y - lm[12].y) * 0.35 : base / 40;
+    ctx.beginPath(); ctx.arc(lm[0].x, lm[0].y, Math.max(hr, r * 2), 0, Math.PI * 2); ctx.stroke();
+  }
+  // Joints
+  for (const k of [11,12,13,14,15,16,23,24,25,26,27,28]){
+    if (!vis(k)) continue;
+    ctx.fillStyle = (k === S.el || k === S.wr || k === S.sh) ? armColor : bodyColor;
+    ctx.strokeStyle = tok("--cv-halo-2"); ctx.lineWidth = lw * 0.6;
+    ctx.beginPath(); ctx.arc(lm[k].x, lm[k].y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  // Angle labels
+  const se = A.series;
+  if (vis(S.el) && isNum(se.elbow[i])) labelBox(ctx, `Elbow ${se.elbow[i].toFixed(0)}°`, lm[S.el].x, lm[S.el].y, fs);
+  if (vis(25) && isNum(se.kneeL[i])) labelBox(ctx, `L knee ${se.kneeL[i].toFixed(0)}°`, lm[25].x, lm[25].y, fs);
+  if (vis(26) && isNum(se.kneeR[i])) labelBox(ctx, `R knee ${se.kneeR[i].toFixed(0)}°`, lm[26].x, lm[26].y + fs * 1.7, fs);
+  if (vis(23) && vis(24) && isNum(se.trunk[i])){
+    const mh = mid(lm[23], lm[24]);
+    labelBox(ctx, `Trunk ${se.trunk[i].toFixed(0)}°`, mh.x, mh.y - fs * 2, fs);
+  }
+}
+
+/** Update live numbers and phase tag for the current frame. */
+function updateLive(i){
+  const A = state.analysis;
+  if (!A || i < 0) return;
+  const s = A.series;
+  $("liveElbow").textContent = fmt(s.elbow[i]) + (isNum(s.elbow[i]) ? "°" : "");
+  $("liveTrunk").textContent = fmt(s.trunk[i]) + (isNum(s.trunk[i]) ? "°" : "");
+  $("liveKneeL").textContent = fmt(s.kneeL[i]) + (isNum(s.kneeL[i]) ? "°" : "");
+  $("liveKneeR").textContent = fmt(s.kneeR[i]) + (isNum(s.kneeR[i]) ? "°" : "");
+  $("liveSpeed").textContent = fmt(s.speed[i], 1);
+  const tag = $("phaseTag");
+  if (!A.swing){ tag.textContent = "No swing found"; tag.className = "phase"; }
+  else if (i < A.swing.start){ tag.textContent = "Before swing"; tag.className = "phase"; }
+  else if (i > A.swing.end){ tag.textContent = "After swing"; tag.className = "phase"; }
+  else { tag.textContent = i === A.swing.peak ? "In swing: peak speed" : "In swing"; tag.className = "phase in"; }
+}
+
+function renderMetrics(){
+  const box = $("metricsBox");
+  const A = state.analysis;
+  if (!A){ box.innerHTML = '<div class="empty">Metrics appear here after analysis.</div>'; return; }
+  if (!A.metrics){ box.innerHTML = '<div class="empty">No swing detected, so there are no metrics yet.</div>'; return; }
+  const rows = METRICS.map(m => `<tr><td>${m.label}</td><td class="n"><strong>${fmtMetric(m.key, A.metrics[m.key])}</strong></td></tr>`).join("");
+  const X = A.extras;
+  const extra = X ? [
+    ["Peak hand speed", isNum(X.peakSpeedMs) ? X.peakSpeedMs.toFixed(1) + " m/s" : "–"],
+    ["Hip drop when loading", isNum(X.hipDropCm) ? X.hipDropCm.toFixed(0) + " cm" : "–"],
+    ["Stance length (front to back)", isNum(X.stanceCm) ? X.stanceCm.toFixed(0) + " cm" : "–"]
+  ].map(([k, v]) => `<tr><td>${k} <span class="tag">height-calibrated</span></td><td class="n"><strong>${v}</strong></td></tr>`).join("") : "";
+  const R = A.reliability || {};
+  const relTxt = R.filtered
+    ? `Reliable frames after the depth filter: elbow ${isNum(R.elbow) ? R.elbow.toFixed(0) + "%" : "–"}, knees ${isNum(R.knee) ? R.knee.toFixed(0) + "%" : "–"}.`
+    : "Angles measured in 3D world coordinates.";
+  box.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Metric</th><th class="n">Value</th></tr></thead><tbody>${rows}${extra}</tbody></table></div>
+    <p class="small muted" style="margin:10px 0 0">Peak timing: 0% = swing start, 100% = swing end. Knee angles: smaller = deeper bend. ${relTxt}${X ? "" : " Add your height in the profile for cm and m/s values."}</p>`;
+}
+
+function drawCharts(){
+  const A = state.analysis;
+  const ac = $("angleChart"), sc = $("speedChart");
+  if (!A){
+    drawChart(ac, { xs:[], series:[{ label:"", data:[] }], xMin:0, xMax:1, empty:"Load and analyse a video to see the angles" });
+    drawChart(sc, { xs:[], series:[{ label:"", data:[] }], xMin:0, xMax:1, empty:"Wrist speed appears here after analysis" });
+    return;
+  }
+  const t = $("video").currentTime;
+  const xMax = A.times[A.times.length - 1] || 1;
+  const shade = A.swing ? [A.times[A.swing.start], A.times[A.swing.end]] : null;
+  drawChart(ac, {
+    xs:A.times, xMin:0, xMax, shade, cursor:t, xLabel:"time (s)", yLabel:"degrees",
+    empty:"No angles could be measured",
+    series:[
+      { label:"Elbow (swinging)", data:A.series.elbow, color:tok("--cv-advanced"), width:2.5 },
+      { label:"Left knee", data:A.series.kneeL, color:tok("--cv-intermediate"), dash:[7,4] },
+      { label:"Right knee", data:A.series.kneeR, color:tok("--cv-beginner"), dash:[2,3] },
+      { label:"Trunk lean", data:A.series.trunk, color:tok("--cv-pre"), dash:[10,3,2,3] }
+    ]
+  });
+  drawChart(sc, {
+    xs:A.times, xMin:0, xMax, shade, cursor:t, xLabel:"time (s)", yLabel:"torso lengths / s",
+    empty:"Wrist speed could not be measured",
+    hline: A.swing ? { y:A.swing.threshold, label:"25% of peak" } : null,
+    marker: A.swing ? { x:A.times[A.swing.peak], y:A.swing.peakSpeed, label:`peak ${A.swing.peakSpeed.toFixed(1)}` } : null,
+    series:[{ label:"Wrist speed", data:A.series.speed, color:tok("--cv-advanced"), width:2.5 }]
+  });
+}
+
+function renderCompare(){
+  renderLevel(); renderCoach();
+  const box = $("cmpBox");
+  const A = state.analysis, group = $("cmpGroup").value;
+  if (!A || !A.metrics){ box.innerHTML = '<div class="empty">Analyse a clip to compare it with a group.</div>'; return; }
+  const st = groupStats(group);
+  if (!st.n){
+    box.innerHTML = `<div class="empty">No ${esc(group)} clips saved yet. Save some clips, or load sample data in <a href="#benchmark">Benchmark data</a>.</div>`;
+    return;
+  }
+  const { rows } = compareMetrics(A.metrics, st.avg);
+  const badge = s => s === "close" ? '<span class="badge ok">✓ Close</span>' : s === "check" ? '<span class="badge chk">! Check</span>' : '<span class="badge na">n/a</span>';
+  box.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>Metric</th><th class="n">This clip</th><th class="n">${esc(group)} avg (n=${st.n})</th><th class="n">Difference</th><th>Status</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><td>${r.label}<div class="small muted">tolerance ±${METRIC_BY_KEY[r.key].tol}${METRIC_BY_KEY[r.key].unit}</div></td>
+      <td class="n">${fmtMetric(r.key, r.value)}</td><td class="n">${fmtMetric(r.key, r.bench)}</td>
+      <td class="n">${fmtDiff(r.key, r.diff)}</td><td>${badge(r.status)}</td></tr>`).join("")}</tbody></table></div>
+    ${(A.angleMode || "2d") === "3d" && !clips.some(c => c.group === group && c.angleMode === "3d") ? '<p class="small" style="margin:10px 0 0;color:var(--warn)">This swing uses 3D angles but the benchmark clips were measured in 2D, so angle differences are not like for like.</p>' : ""}`;
+}
+
+/** Most recent saved swing of this player (excluding the one just saved). */
+function previousClip(angleMode){
+  if (!profile.id) return null;
+  const list = clips.filter(c => c.participant === profile.id && c.source !== "sample" && c.id !== state.savedId && (c.angleMode || "2d") === angleMode)
+                    .sort((a, b) => a.date < b.date ? -1 : 1);
+  return list[list.length - 1] || null;
+}
+
+/** The digital coach panel. */
+function renderCoach(){
+  const box = $("coachBox"), A = state.analysis;
+  state.coachSpeech = "";
+  if (!A){ box.innerHTML = '<div class="empty">Analyse a swing and your personal coaching plan appears here.</div>'; return; }
+  if (!A.metrics){ box.innerHTML = '<div class="empty">No swing was detected, so there is nothing to coach yet. Check the <a href="#guide">recording guide</a> and try again.</div>'; return; }
+
+  const sel = $("coachTarget").value;
+  const target = sel === "auto" ? nextLevel(profile.level) : sel;
+  const T = coachTargets(target, A.angleMode);
+  const study = studyAnalysis(false);
+  const plan = buildCoachPlan(A, T.avg, profile.goal, study.weights);
+  const score = plan.score ?? 0;
+  const R = state.rec ? state.rec.score : 100;
+  const conf = A.usablePct >= 80 && R >= 80 ? ["ok", "High"] : A.usablePct >= 60 && R >= 55 ? ["chk", "Medium"] : ["na", "Low"];
+  const verdict = score >= 85 ? `Very close to the ${target} target` : score >= 65 ? "A solid base with a few things to sharpen"
+                : score >= 45 ? "Clear room to improve, so start with fix 1" : "Plenty to gain: focus on fix 1 only today";
+  const who = `${/^[AEIOU]/.test(profile.level) ? "an" : "a"} ${profile.level.toLowerCase()} player working on ${GOAL_TEXT[profile.goal]}`;
+  const f1 = plan.fixes[0];
+  let summary;
+  if (!f1) summary = `As ${who}, every measured part of your swing is within tolerance of the ${target} target. The next step is consistency: repeat this swing and save it so you can see it stay this way, or raise the target level.`;
+  else {
+    summary = `As ${who}, the change that will help most right now is: <b>${esc(f1.rule.title.toLowerCase())}</b>.`;
+    if (FAMILY[f1.key] === "legs" || FAMILY[f1.key] === "rhythm") summary += " This comes early in the kinetic chain, so fixing it often improves the arm and racket speed as well.";
+    if (plan.fixes.length > 1) summary += ` Work on one fix at a time and only move on once fix 1 feels natural.`;
+  }
+
+  // Progress since the last saved swing
+  let progress = "";
+  const prev = previousClip(A.angleMode);
+  if (prev){
+    const ps = scoreMetrics(prev.metrics, T.avg), d = isNum(ps) ? score - ps : NaN;
+    const items = plan.fixes.map(fx => {
+      const pv = prev.metrics[fx.key];
+      if (!isNum(pv)) return "";
+      const gain = Math.abs(pv - fx.bench) - Math.abs(fx.value - fx.bench), eps = fx.m.tol * 0.1;
+      const word = gain > eps ? "closer to target" : gain < -eps ? "further from target" : "about the same";
+      return `<li>${esc(fx.m.label)}: ${fmtMetric(fx.key, pv)} → ${fmtMetric(fx.key, fx.value)} (${word})</li>`;
+    }).join("");
+    progress = `<div class="progress-note"><b>Since your last saved swing</b> (${new Date(prev.date).toLocaleDateString()}): score ${isNum(ps) ? ps : "–"} → ${score}${isNum(d) ? ` (${d >= 0 ? "+" : "−"}${Math.abs(d)})` : ""}.
+      ${items ? `<ul class="clean" style="margin-top:6px">${items}</ul>` : ""}</div>`;
+  } else {
+    progress = `<p class="small muted" style="margin:14px 0 0">${profile.id ? `Save this swing (section 7) as ${esc(profile.id)}. Next time, the coach will show your progress against it.` : "Add a Player ID in your profile and save your swings to track progress between sessions."}</p>`;
+  }
+
+  const fixHtml = plan.fixes.map((fx, i) => {
+    const m = fx.m, lo = fx.bench - m.tol, hi = fx.bench + m.tol;
+    let seen = `${m.label}: <b>${fmtMetric(fx.key, fx.value)}</b>; target ${fmtMetric(fx.key, fx.bench)} (${fmtDiff(fx.key, fx.diff)}).`;
+    if (A.extras){
+      if (FAMILY[fx.key] === "legs" && isNum(A.extras.hipDropCm)) seen += ` Your hips dropped ${A.extras.hipDropCm.toFixed(0)} cm when loading.`;
+      if (fx.key === "peakSpeed" && isNum(A.extras.peakSpeedMs)) seen += ` That is about ${A.extras.peakSpeedMs.toFixed(1)} m/s at the hand.`;
+    }
+    const t = A.times[metricFrame(A, fx.key)];
+    return `<div class="fix">
+      <div class="fix-head"><div><span class="prio">Fix ${i + 1}</span><strong>${esc(fx.rule.title)}</strong></div>
+        <button class="btn small ghost" data-seek="${t.toFixed(3)}" aria-label="Show this moment in the video">▶ Show me</button></div>
+      <dl>
+        <dt>What I saw</dt><dd>${seen}</dd>
+        <dt>Why it matters</dt><dd>${esc(fx.rule.why)}</dd>
+        <dt>Cue</dt><dd class="cue">“${esc(fx.rule.cue)}”</dd>
+        <dt>Drill</dt><dd>${esc(fx.rule.drill)} <span class="muted">(${esc(fx.rule.reps)})</span></dd>
+        <dt>Check next time</dt><dd>${esc(m.label)} between ${fmtMetric(fx.key, Math.min(lo, hi))} and ${fmtMetric(fx.key, Math.max(lo, hi))}.</dd>
+      </dl></div>`;
+  }).join("");
+
+  // Practice plan, adapted to level
+  const beg = profile.level === "Beginner", adv = profile.level === "Advanced";
+  const steps = [`<b>Warm-up (3 min):</b> 10 split-steps, then 10 slow shadow swings${beg ? " at half speed" : ""}, holding the finish each time.`];
+  plan.fixes.slice(0, 2).forEach((fx, i) => steps.push(`<b>Fix ${i + 1} (${i ? 4 : 5} min):</b> ${esc(fx.rule.drill)} ${esc(fx.rule.reps)}. Say “${esc(fx.rule.cue)}” on every swing.`));
+  steps.push(`<b>Put it together (3 min):</b> 10 ${beg ? "smooth" : "full-speed"} shadow swings thinking only about ${f1 ? `“${esc(f1.rule.cue.replace(/\.$/, ""))}”` : "repeating the same swing"}.`);
+  if (adv) steps.push("<b>With a ball (optional):</b> 20 rally balls cross-court, keeping the same cue.");
+  steps.push(`<b>Check (2 min):</b> film one swing following the <a href="#guide">recording guide</a>, analyse it here and save it${profile.id ? ` as ${esc(profile.id)}` : ""}.`);
+
+  const notes = [];
+  notes.push(`Targets: ${esc(T.source)}${T.provisional ? ". These are provisional until real players' swings are saved (see User test)." : "."}`);
+  if (study.weights) notes.push("Priorities are weighted by how well each metric separated beginners from advanced players in your user test.");
+  if (plan.skipped.length) notes.push(`Not coached because the angle was unreliable in this clip: ${plan.skipped.map(esc).join(", ")}. Film more side-on to include it.`);
+  if (target === profile.level && sel !== "auto") notes.push("You are being compared with your own level.");
+
+  box.innerHTML = `<div class="coach-head">
+      <div class="score-ring" style="--p:${score}" role="img" aria-label="Swing score ${score} out of 100"><span><b>${score}</b><small>/ 100</small></span></div>
+      <div>
+        <div class="small muted">Compared with: <b>${target}</b> target · Confidence: <span class="badge ${conf[0]}">${conf[1]}</span></div>
+        <h4 class="coach-verdict" style="margin-top:6px">${verdict}</h4>
+        <p style="margin:0">${summary}</p>
+      </div>
+    </div>
+    ${progress}
+    ${plan.strengths.length ? `<h4>What you already do well</h4><ul class="strengths">${plan.strengths.map(s => `<li>✓ ${esc(s)}</li>`).join("")}</ul>` : ""}
+    ${plan.fixes.length ? `<h4>What to work on, in this order</h4>${fixHtml}` : ""}
+    <h4>Your 15-minute practice plan</h4>
+    <ol class="plan">${steps.map(s => `<li>${s}</li>`).join("")}</ol>
+    <p class="small muted" style="margin:16px 0 0">${notes.join(" ")}</p>`;
+
+  // Text for "Read aloud"
+  state.coachSpeech = [verdict + ".", summary.replace(/<[^>]+>/g, ""),
+    ...plan.fixes.map((fx, i) => `Fix ${i + 1}: ${fx.rule.title}. ${fx.rule.why} Cue: ${fx.rule.cue} Drill: ${fx.rule.drill}`)].join(" ");
+}
+
+/** Read the coaching plan aloud with the Web Speech API. */
+function speakFeedback(){
+  if (!("speechSynthesis" in window)){ alertInline("Read aloud is not supported in this browser."); return; }
+  const synth = window.speechSynthesis;
+  if (synth.speaking){ synth.cancel(); $("speakBtn").textContent = "Read aloud"; return; }
+  const text = (state.coachSpeech || "").replace(/±|−/g, m => m === "−" ? "minus " : "plus or minus ").replace(/°/g, " degrees").replace(/v = ωr/g, "v equals omega r");
+  if (!text.trim()) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-GB"; u.rate = 0.95;
+  u.onend = u.onerror = () => { $("speakBtn").textContent = "Read aloud"; };
+  synth.cancel(); synth.speak(u);
+  $("speakBtn").textContent = "Stop";
+}
+function alertInline(msg){ const s = $("saveStatus"); s.style.display = ""; s.className = "status warn"; s.textContent = msg; }
+
+/** Save the current clip's metrics and curves. */
+function saveCurrent(){
+  const A = state.analysis;
+  const s = $("saveStatus"); s.style.display = "";
+  if (!A || !A.metrics){ s.className = "status warn"; s.textContent = "Analyse a clip with a detected swing first."; return; }
+  const group = $("saveGroup").value, pid = $("saveId").value.trim();
+  if ((group === "Pre-training" || group === "Post-training") && !pid){
+    s.className = "status warn"; s.textContent = "Please add a participant ID for pre/post clips so they can be paired."; return;
+  }
+  const metrics = {};
+  for (const m of METRICS) metrics[m.key] = isNum(A.metrics[m.key]) ? Math.round(A.metrics[m.key] * 100) / 100 : null;
+  const X = A.extras, r1 = v => isNum(v) ? Math.round(v * 10) / 10 : null;
+  const id = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  clips.push({
+    id, group, participant: pid, date: new Date().toISOString(), source:"recorded",
+    file: state.file ? state.file.name : "", usablePct: Math.round(A.usablePct), arm: A.arm,
+    angleMode: A.angleMode, heightCm: A.heightCm,
+    extras: X ? { peakSpeedMs: r1(X.peakSpeedMs), hipDropCm: r1(X.hipDropCm), stanceCm: r1(X.stanceCm) } : null,
+    recScore: state.rec ? Math.round(state.rec.score) : null,
+    metrics, curves: A.curves
+  });
+  state.savedId = id;
+  if (persistClips()){
+    s.className = "status ok";
+    s.textContent = `Saved to ${group}${pid ? " for " + pid : ""}. The dataset now has ${clips.filter(c => c.group === group).length} ${group} clip(s).`;
+  } else {
+    clips.pop(); state.savedId = null;
+    s.className = "status err"; s.textContent = "Could not save: browser storage is full or blocked.";
+  }
+  refreshBenchmark(); renderCompare();
+}
+
+function updatePlayBtn(){
+  const v = $("video"), b = $("playBtn");
+  b.textContent = v.paused ? "Play" : "Pause";
+  b.setAttribute("aria-label", v.paused ? "Play" : "Pause");
+}
+
+/** Animation loop: keeps figure, scrub bar, live values and chart cursor in sync. */
+let lastChartT = -1;
+function tick(){
+  const v = $("video");
+  if (state.url && v.duration && !state.processing){
+    const t = v.currentTime;
+    $("scrub").value = Math.round(t / v.duration * 1000);
+    $("timeLabel").textContent = `${t.toFixed(2)} / ${v.duration.toFixed(2)} s`;
+    if (state.analysis){
+      const i = frameIndexAt(t);
+      if (i !== state.lastIdx){ state.lastIdx = i; drawFigure(); updateLive(i); }
+      if (Math.abs(t - lastChartT) > 0.02){ lastChartT = t; drawCharts(); }
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+function stepFrame(dir){
+  const v = $("video"); v.pause(); updatePlayBtn();
+  const step = 1 / (state.analysis ? state.fps : 30);
+  v.currentTime = clamp(v.currentTime + dir * step, 0, v.duration || 0);
+}
+
+/* ---------------- J. Benchmark UI ---------------- */
+
+function refreshBenchmark(){
+  renderChips(); renderDataset(); renderOverlay(); renderTraining(); renderStudy();
+}
+
+function renderChips(){
+  $("groupChips").innerHTML = GROUPS.map(g => {
+    const n = clips.filter(c => c.group === g).length;
+    return `<span class="chip">${g}: <b>${n}</b></span>`;
+  }).join("") + (clips.some(c => c.source === "sample") ? '<span class="chip">Includes sample data</span>' : "");
+}
+
+function renderDataset(){
+  const box = $("datasetBox"), filter = $("tableFilter").value;
+  const list = clips.filter(c => filter === "all" || c.group === filter).slice().reverse();
+  if (!list.length){
+    box.innerHTML = `<div class="empty">${clips.length ? "No clips in this group." : 'No clips saved yet. Analyse a video and press "Save to dataset", or load sample data.'}</div>`;
+    return;
+  }
+  const cols = ["elbowAtPeak", "kneeStart", "kneeMin", "trunkMax", "duration", "peakSpeed"];
+  box.innerHTML = `<div class="table-wrap tall"><table>
+    <thead><tr><th>Group</th><th>Participant</th><th>Source</th>${cols.map(k => `<th class="n">${METRIC_BY_KEY[k].label}</th>`).join("")}<th class="n">Usable</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>${list.map(c => `<tr>
+      <td>${esc(c.group)}</td><td>${esc(c.participant || "–")}</td>
+      <td><span class="tag ${c.source === "sample" ? "sample" : ""}">${c.source === "sample" ? "Sample" : "Recorded"}</span></td>
+      ${cols.map(k => `<td class="n">${fmtMetric(k, c.metrics[k])}</td>`).join("")}
+      <td class="n">${isNum(c.usablePct) ? c.usablePct + "%" : "–"}</td>
+      <td><button class="btn small ghost" data-del="${esc(c.id)}" aria-label="Delete clip">Delete</button></td></tr>`).join("")}</tbody></table></div>
+    <p class="small muted" style="margin:10px 0 0">${list.length} clip(s) shown. Export CSV for all metrics.</p>`;
+}
+
+function renderOverlay(){
+  const key = $("overlayVar").value, indiv = $("overlayIndiv").checked;
+  const series = [];
+  for (const g of GROUPS){
+    const list = clips.filter(c => c.group === g && c.curves && c.curves[key]);
+    if (!list.length) continue;
+    const st = GROUP_STYLE[g];
+    if (indiv){
+      list.forEach(c => series.push({ label:g, data:c.curves[key], color:st.color, dash:st.dash, width:1, alpha:0.25, noLegend:true }));
+    }
+    series.push({ label:`${g} (n=${list.length})`, data:meanCurve(list, key), color:st.color, dash:st.dash, width:2.6 });
+  }
+  const A = state.analysis;
+  if (A && A.curves) series.push({ label:"This clip", data:A.curves[key], color:GROUP_STYLE["This clip"].color, width:4 });
+  const units = { elbow:"degrees", knee:"degrees", trunk:"degrees", speed:"torso lengths / s" };
+  const xs = Array.from({ length:101 }, (_, k) => k);
+  drawChart($("overlayChart"), {
+    xs, xMin:0, xMax:100, xLabel:"% of swing", yLabel:units[key],
+    series: series.length ? series : [{ label:"", data:[] }],
+    empty:"No curves yet. Save clips or load sample data."
+  });
+}
+
+function renderTraining(){
+  const box = $("trainBox"), key = $("trainMetric").value, m = METRIC_BY_KEY[key];
+  const pre = clips.filter(c => c.group === "Pre-training"), post = clips.filter(c => c.group === "Post-training");
+  const ids = [...new Set(pre.map(c => c.participant).filter(Boolean))].filter(id => post.some(c => c.participant === id)).sort();
+  if (!ids.length){
+    box.innerHTML = '<div class="empty">No paired participants yet. Save Pre-training and Post-training clips with the same participant ID.</div>';
+    return;
+  }
+  const adv = groupStats("Advanced");
+  const target = adv.n ? adv.avg[key] : NaN;
+  let closer = 0, changes = [];
+  const rows = ids.map(id => {
+    const a = pre.filter(c => c.participant === id).map(c => c.metrics[key]);
+    const b = post.filter(c => c.participant === id).map(c => c.metrics[key]);
+    const ma = mean(a), mb = mean(b), d = mb - ma;
+    if (isNum(d)) changes.push(d);
+    const gapA = isNum(target) ? Math.abs(ma - target) : NaN, gapB = isNum(target) ? Math.abs(mb - target) : NaN;
+    let verdict = '<span class="badge na">no benchmark</span>';
+    if (isNum(gapA) && isNum(gapB)){
+      const eps = m.tol * 0.05;                 // ignore changes too small to matter
+      if (gapB < gapA - eps){ closer++; verdict = '<span class="badge ok">✓ Closer</span>'; }
+      else if (gapB > gapA + eps) verdict = '<span class="badge chk">! Further</span>';
+      else verdict = '<span class="badge na">= Same</span>';
+    }
+    return `<tr><td>${esc(id)}</td><td class="n">${finite(a).length} / ${finite(b).length}</td>
+      <td class="n">${fmtMetric(key, ma)}</td><td class="n">${fmtMetric(key, mb)}</td><td class="n">${fmtDiff(key, d)}</td>
+      <td class="n">${isNum(gapA) ? gapA.toFixed(m.dp) + " → " + gapB.toFixed(m.dp) : "–"}</td><td>${verdict}</td></tr>`;
+  }).join("");
+  const mc = mean(changes);
+  box.innerHTML = `<div class="table-wrap tall"><table>
+    <thead><tr><th>Participant</th><th class="n">Swings pre / post</th><th class="n">Pre mean</th><th class="n">Post mean</th><th class="n">Change</th><th class="n">Gap to Advanced</th><th>Result</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td><strong>All (${ids.length})</strong></td><td></td><td></td><td></td><td class="n"><strong>${fmtDiff(key, mc)}</strong></td><td></td>
+    <td>${isNum(target) ? `<strong>${closer} of ${ids.length} closer</strong>` : ""}</td></tr></tfoot></table></div>
+    ${isNum(target) ? `<p class="small muted" style="margin:10px 0 0">Advanced average for ${m.label.toLowerCase()}: ${fmtMetric(key, target)} (n=${adv.n}).</p>` : '<p class="small muted" style="margin:10px 0 0">Save Advanced clips to see the gap to the benchmark.</p>'}`;
+}
+
+/* ---------------- Level classifier (StandardScaler + softmax regression) ---------------- */
+
+const FEATURES = METRICS.map(m => m.key);
+let levelCache = { key:"", model:null };
+
+/** Train multinomial logistic regression with full-batch gradient descent. */
+function fitSoftmax(X, y, K, iters = 400, lr = 0.5, l2 = 0.01){
+  const D = X[0].length, N = X.length;
+  const W = Array.from({ length:K }, () => new Array(D + 1).fill(0));   // last column = bias
+  for (let it = 0; it < iters; it++){
+    const G = Array.from({ length:K }, () => new Array(D + 1).fill(0));
+    for (let n = 0; n < N; n++){
+      const p = softmaxRow(W, X[n]);
+      for (let k = 0; k < K; k++){
+        const e = p[k] - (y[n] === k ? 1 : 0);
+        for (let d = 0; d < D; d++) G[k][d] += e * X[n][d];
+        G[k][D] += e;
+      }
+    }
+    for (let k = 0; k < K; k++) for (let d = 0; d <= D; d++){
+      W[k][d] -= lr * (G[k][d] / N + (d < D ? l2 * W[k][d] : 0));
+    }
+  }
+  return W;
+}
+function softmaxRow(W, x){
+  const z = W.map(w => w.reduce((s, wd, d) => s + wd * (d < x.length ? x[d] : 1), 0));
+  const mx = Math.max(...z), e = z.map(v => Math.exp(v - mx)), sum = e.reduce((a, b) => a + b, 0);
+  return e.map(v => v / sum);
+}
+
+/** Fit scaler + model on a list of clips. Missing values are filled with the training mean. */
+function trainOn(list){
+  const raw = list.map(c => FEATURES.map(k => c.metrics[k]));
+  const mu = FEATURES.map((_, d) => mean(raw.map(r => r[d])));
+  const sig = FEATURES.map((_, d) => { const v = sd(raw.map(r => r[d])); return isNum(v) && v > 1e-9 ? v : 1; });
+  const scale = r => r.map((v, d) => ((isNum(v) ? v : (isNum(mu[d]) ? mu[d] : 0)) - (isNum(mu[d]) ? mu[d] : 0)) / sig[d]);
+  const X = raw.map(scale), y = list.map(c => LEVEL_GROUPS.indexOf(c.group));
+  return { W: fitSoftmax(X, y, LEVEL_GROUPS.length), scale };
+}
+const predictProba = (model, metrics) => softmaxRow(model.W, model.scale(FEATURES.map(k => metrics[k])));
+
+/** Train on all level clips and compute leave-one-out accuracy (cached until the dataset changes). */
+function getLevelModel(){
+  const list = clips.filter(c => LEVEL_GROUPS.includes(c.group));
+  const counts = LEVEL_GROUPS.map(g => list.filter(c => c.group === g).length);
+  const key = list.map(c => c.id).join("|");
+  if (levelCache.key === key) return levelCache.model;
+  let model = null;
+  if (counts.every(n => n >= 2)){
+    let correct = 0;
+    if (list.length <= 150){
+      list.forEach((c, i) => {
+        const m = trainOn(list.filter((_, j) => j !== i));
+        const p = predictProba(m, c.metrics);
+        if (p.indexOf(Math.max(...p)) === LEVEL_GROUPS.indexOf(c.group)) correct++;
+      });
+    }
+    model = { ...trainOn(list), n:list.length, counts, loo: list.length <= 150 ? correct / list.length : NaN };
+  }
+  levelCache = { key, model };
+  return model;
+}
+
+function renderLevel(){
+  const box = $("levelBox");
+  const A = state.analysis;
+  if (!A || !A.metrics){ box.innerHTML = ""; return; }
+  const model = getLevelModel();
+  if (!model){
+    box.innerHTML = '<div class="empty" style="text-align:left">Level estimate: save at least 2 clips in each of Beginner, Intermediate and Advanced (or load sample data) to train the classifier.</div>';
+    return;
+  }
+  const p = predictProba(model, A.metrics), top = p.indexOf(Math.max(...p));
+  box.innerHTML = `<div class="level-card">
+    <div class="btn-row" style="justify-content:space-between"><strong>Level estimate: ${LEVEL_GROUPS[top]}</strong>
+    <span class="small muted">${(p[top] * 100).toFixed(0)}% probability</span></div>
+    ${LEVEL_GROUPS.map((g, k) => `<div class="level-row${k === top ? " top" : ""}"><span>${g}</span>
+      <div class="level-bar" role="img" aria-label="${g} ${(p[k] * 100).toFixed(0)} percent"><div style="width:${(p[k] * 100).toFixed(1)}%"></div></div>
+      <span style="text-align:right">${(p[k] * 100).toFixed(0)}%</span></div>`).join("")}
+    <p class="small muted" style="margin:10px 0 0">Standardised logistic regression trained on ${model.n} clips (${model.counts.join(" / ")}).${isNum(model.loo) ? ` Leave-one-out accuracy: ${(model.loo * 100).toFixed(0)}%.` : ""}</p>
+  </div>`;
+}
+
+/** Download a text file: Claude's downloads capability when inside Claude, a normal link otherwise. */
+function saveTextFile(filename, text, onFail){
+  if (window.claude && typeof window.claude.use === "function"){
+    window.claude.use("downloads").then(dl => {
+      if (dl) return dl.save({ filename, data: text });
+      onFail("Downloads are not available in this view.");
+    }).catch(() => onFail("Download was cancelled."));
+    return;
+  }
+  const blob = new Blob([text], { type:"text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/** Export per-frame key points in the notebook's layout: class,x1,y1,z1,v1,...,v33. */
+function exportLandmarks(){
+  const s = $("saveStatus"); s.style.display = "";
+  const A = state.analysis;
+  if (!state.frames || !A){ s.className = "status warn"; s.textContent = "Analyse a clip first."; return; }
+  const cls = $("saveGroup").value;
+  let idx = state.frames.map((f, i) => i).filter(i => state.frames[i].lm);
+  if ($("lmSwingOnly").checked && A.swing) idx = idx.filter(i => i >= A.swing.start && i <= A.swing.end);
+  if (!idx.length){ s.className = "status warn"; s.textContent = "No frames with a detected pose to export."; return; }
+  const head = ["class"];
+  for (let k = 1; k <= 33; k++) head.push(`x${k}`, `y${k}`, `z${k}`, `v${k}`);
+  const r6 = v => Math.round(v * 1e6) / 1e6;
+  const lines = [head.join(",")].concat(idx.map(i => {
+    const row = [`"${cls}"`];
+    for (const q of state.frames[i].lm){
+      row.push(r6(q.nx ?? q.x / state.W), r6(q.ny ?? q.y / state.H), r6(q.z ?? 0), r6(q.v));
+    }
+    return row.join(",");
+  }));
+  const base = (state.file ? state.file.name.replace(/\.[^.]+$/, "") : "clip").replace(/[^\w-]+/g, "_");
+  saveTextFile(`swingsync-landmarks-${base}-${cls.replace(/\W+/g, "")}.csv`, lines.join("\n"),
+    msg => { s.className = "status warn"; s.textContent = msg; });
+  s.className = "status ok"; s.textContent = `Exported ${idx.length} frames labelled "${cls}".`;
+}
+
+/** CSV export of every saved clip. */
+function exportCSV(){
+  if (!clips.length){ setBenchNote("Nothing to export yet."); return; }
+  const head = ["id", "group", "participant", "source", "date", "file", "arm", "usable_pct", "angle_mode", "height_cm", "rec_score",
+                ...METRICS.map(m => m.key), "peak_speed_ms", "hip_drop_cm", "stance_cm"];
+  const lines = [head.join(",")].concat(clips.map(c => [c.id, c.group, c.participant, c.source, c.date, c.file, c.arm, c.usablePct,
+    c.angleMode || "2d", c.heightCm, c.recScore, ...METRICS.map(m => c.metrics[m.key]),
+    c.extras ? c.extras.peakSpeedMs : null, c.extras ? c.extras.hipDropCm : null, c.extras ? c.extras.stanceCm : null].map(csvCell).join(",")));
+  saveTextFile(`swingsync-dataset-${new Date().toISOString().slice(0, 10)}.csv`, "\ufeff" + lines.join("\n"), setBenchNote);
+}
+function setBenchNote(msg){
+  const chips = $("groupChips");
+  chips.insertAdjacentHTML("beforeend", `<span class="chip" style="border-color:var(--color-warn-line);background:var(--warn-bg)">${esc(msg)}</span>`);
+}
+
+/* ---------------- J2. User test: validation and questionnaire ---------------- */
+
+const csvCell = v => { const s = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const SURVEY_KEY = "swingsync.v1.survey";
+const SURVEY_ITEMS = [
+  "The recording guide was easy to follow.",
+  "The coach told me clearly what to change.",
+  "I understood why the change matters.",
+  "I could apply the cue and drill during practice.",
+  "The feedback matched how my swing feels (or what my coach says).",
+  "I would use SwingSync again."
+];
+const STUDY_TARGET = 5;                 // players per level
+let survey = [];
+function loadSurvey(){
+  try { const a = JSON.parse(localStorage.getItem(SURVEY_KEY) || "[]"); survey = Array.isArray(a) ? a.filter(r => r && r.id) : []; }
+  catch (e){ survey = []; }
+}
+function persistSurvey(){ try { localStorage.setItem(SURVEY_KEY, JSON.stringify(survey)); return true; } catch (e){ return false; } }
+
+let studyCache = { key:"", res:null };
+/**
+ * Group Beginner/Advanced clips by participant, then compute:
+ * separation (Cohen's d on per-player means), within-player SD, leave-one-player-out accuracy, coaching effect.
+ */
+function studyAnalysis(includeSample){
+  const list = clips.filter(c => (c.group === "Beginner" || c.group === "Advanced") && c.participant && (includeSample || c.source !== "sample"));
+  const key = (includeSample ? "s|" : "r|") + clips.map(c => c.id).join("|");
+  if (studyCache.key === key) return studyCache.res;
+
+  const byP = new Map();
+  for (const c of list){
+    if (!byP.has(c.participant)) byP.set(c.participant, { id:c.participant, level:c.group, clips:[] });
+    byP.get(c.participant).clips.push(c);
+  }
+  const players = [...byP.values()].map(p => ({
+    ...p,
+    height: median(p.clips.map(c => c.heightCm)),
+    means: Object.fromEntries(METRICS.map(m => [m.key, mean(p.clips.map(c => c.metrics[m.key]))])),
+    sds: Object.fromEntries(METRICS.map(m => [m.key, sd(p.clips.map(c => c.metrics[m.key]))]))
+  })).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric:true }));
+  const B = players.filter(p => p.level === "Beginner"), Ad = players.filter(p => p.level === "Advanced");
+  const ready = B.length >= 2 && Ad.length >= 2;
+
+  const metrics = METRICS.map(m => {
+    const bv = B.map(p => p.means[m.key]), av = Ad.map(p => p.means[m.key]);
+    const mB = mean(bv), mA = mean(av), sB = sd(bv), sA = sd(av);
+    const nB = finite(bv).length, nA = finite(av).length;
+    const sp = nB + nA > 2 ? Math.sqrt(((nB - 1) * (sB || 0) ** 2 + (nA - 1) * (sA || 0) ** 2) / (nB + nA - 2)) : NaN;
+    const d = isNum(sp) && sp > 1e-9 ? (mA - mB) / sp : NaN;
+    return { key:m.key, m, mB, mA, sB, sA, d, within: mean(players.map(p => p.sds[m.key])) };
+  });
+
+  // Leave-one-player-out: train on everyone else, predict this player's swings
+  let lopo = null;
+  if (ready){
+    let clipOk = 0, clipN = 0, playerOk = 0;
+    for (const p of players){
+      const train = players.filter(q => q !== p).flatMap(q => q.clips);
+      const model = trainOn(train);
+      let votes = 0;
+      for (const c of p.clips){
+        const pr = predictProba(model, c.metrics);
+        const pred = pr[0] >= pr[2] ? "Beginner" : "Advanced";
+        if (pred === p.level){ votes++; clipOk++; }
+        clipN++;
+      }
+      if (votes * 2 > p.clips.length) playerOk++;
+    }
+    lopo = { clipAcc: clipN ? clipOk / clipN : NaN, playerOk, nPlayers: players.length };
+  }
+
+  // Coaching effect: baseline (level clips) vs Post-training clips with the same ID
+  const advTarget = Object.fromEntries(METRICS.map(m => [m.key, mean(Ad.map(p => p.means[m.key]))]));
+  const effect = players.map(p => {
+    const post = clips.filter(c => c.group === "Post-training" && c.participant === p.id && (includeSample || c.source !== "sample"));
+    if (!post.length) return null;
+    let closer = 0, valid = 0;
+    const pm = Object.fromEntries(METRICS.map(m => [m.key, mean(post.map(c => c.metrics[m.key]))]));
+    for (const m of METRICS){
+      const t = advTarget[m.key], a = p.means[m.key], b = pm[m.key];
+      if (!isNum(t) || !isNum(a) || !isNum(b)) continue;
+      valid++;
+      if (Math.abs(b - t) < Math.abs(a - t) - m.tol * 0.05) closer++;
+    }
+    return { id:p.id, level:p.level, nPost:post.length, closer, valid,
+             scoreA: scoreMetrics(p.means, advTarget), scoreB: scoreMetrics(pm, advTarget) };
+  }).filter(Boolean);
+
+  // Weights for the coach: metrics that separate the levels count more (recorded data only)
+  const weights = ready && !includeSample
+    ? Object.fromEntries(metrics.map(r => [r.key, isNum(r.d) ? clamp(Math.abs(r.d) / 0.8, 0.4, 1.25) : 1]))
+    : null;
+
+  const res = { players, B, Ad, ready, metrics, lopo, effect, weights };
+  studyCache = { key, res };
+  return res;
+}
+
+function renderStudy(){
+  const inc = $("studySample").checked;
+  const S = studyAnalysis(inc);
+  const surveyIds = new Set(survey.map(r => r.id));
+  const nSurvey = survey.length;
+  $("studyChips").innerHTML =
+    `<span class="chip">Beginners: <b>${Math.min(S.B.length, 99)} / ${STUDY_TARGET}</b></span>` +
+    `<span class="chip">Advanced: <b>${Math.min(S.Ad.length, 99)} / ${STUDY_TARGET}</b></span>` +
+    `<span class="chip">Questionnaires: <b>${nSurvey} / ${STUDY_TARGET * 2}</b></span>` +
+    (inc ? '<span class="chip">Includes sample data (demo)</span>' : "");
+
+  // Roster
+  $("studyRoster").innerHTML = S.players.length ? `<div class="table-wrap tall"><table>
+    <thead><tr><th>Player</th><th>Level</th><th class="n">Height</th><th class="n">Baseline swings</th><th class="n">After coaching</th><th>Questionnaire</th></tr></thead>
+    <tbody>${S.players.map(p => {
+      const post = clips.filter(c => c.group === "Post-training" && c.participant === p.id && (inc || c.source !== "sample")).length;
+      return `<tr><td>${esc(p.id)}</td><td>${esc(p.level)}</td><td class="n">${isNum(p.height) ? p.height.toFixed(0) + " cm" : "–"}</td>
+        <td class="n">${p.clips.length}${p.clips.length < 5 ? ' <span class="badge chk">need 5</span>' : ""}</td>
+        <td class="n">${post || "–"}</td><td>${surveyIds.has(p.id) ? '<span class="badge ok">✓ Done</span>' : '<span class="badge na">Not yet</span>'}</td></tr>`;
+    }).join("")}</tbody></table></div>`
+    : '<div class="empty">No participants yet. In the Lab, set the profile (Player ID, height, level), analyse each baseline swing and save it under Beginner or Advanced with the Player ID.</div>';
+
+  // Validation
+  const vb = $("studyValid");
+  if (!S.ready){
+    vb.innerHTML = `<div class="empty">Validation needs at least 2 beginners and 2 advanced players with saved swings (the target is ${STUDY_TARGET} + ${STUDY_TARGET}). Currently ${S.B.length} beginner(s) and ${S.Ad.length} advanced player(s).</div>`;
+  } else {
+    const rows = S.metrics.slice().sort((a, b) => (Math.abs(b.d) || 0) - (Math.abs(a.d) || 0));
+    const sepBadge = d => !isNum(d) ? '<span class="badge na">n/a</span>' : Math.abs(d) >= 0.8 ? '<span class="badge ok">✓ Clear</span>' : Math.abs(d) >= 0.5 ? '<span class="badge chk">~ Some</span>' : '<span class="badge na">✕ No</span>';
+    const conBadge = (w, tol) => !isNum(w) ? '<span class="badge na">n/a</span>' : w <= tol * 0.5 ? '<span class="badge ok">✓ Consistent</span>' : w <= tol ? '<span class="badge chk">~ OK</span>' : '<span class="badge na">✕ Noisy</span>';
+    const clear = rows.filter(r => isNum(r.d) && Math.abs(r.d) >= 0.8).length;
+    const ms = (v, s, key) => `${fmtMetric(key, v)}${isNum(s) ? ` ± ${s.toFixed(METRIC_BY_KEY[key].dp)}` : ""}`;
+    vb.innerHTML = `<p class="summary-line"><b>${clear} of ${rows.length}</b> metrics clearly separate beginners from advanced players (|d| ≥ 0.8).
+      ${S.lopo ? ` Level classifier, leave-one-player-out: <b>${S.lopo.playerOk} of ${S.lopo.nPlayers}</b> players classified correctly (${(S.lopo.clipAcc * 100).toFixed(0)}% of swings).` : ""}</p>
+      <div class="table-wrap"><table>
+      <thead><tr><th>Metric</th><th class="n">Beginners (n=${S.B.length})</th><th class="n">Advanced (n=${S.Ad.length})</th><th class="n">Effect size d</th><th>Separates levels?</th><th class="n">Within-player SD</th><th>Repeatability</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td>${r.m.label}</td><td class="n">${ms(r.mB, r.sB, r.key)}</td><td class="n">${ms(r.mA, r.sA, r.key)}</td>
+        <td class="n">${isNum(r.d) ? r.d.toFixed(2) : "–"}</td><td>${sepBadge(r.d)}</td>
+        <td class="n">${isNum(r.within) ? r.within.toFixed(r.m.dp + 1) + r.m.unit : "–"}</td><td>${conBadge(r.within, r.m.tol)}</td></tr>`).join("")}</tbody></table></div>
+      <p class="small muted" style="margin:10px 0 0">d = difference between the group means divided by the pooled SD of the per-player means (0.8 or more is a large effect). Within-player SD is the average spread across one player's swings; "Consistent" means it is under half the coaching tolerance. Metrics that do not separate the levels, or are noisy, get less weight in the coach${inc ? " (only when sample data is excluded)" : ""}. With 5 + 5 players these are indications, not proof.</p>`;
+  }
+
+  // Coaching effect
+  const eb = $("studyEffect");
+  eb.innerHTML = S.effect.length ? `<div class="table-wrap"><table>
+    <thead><tr><th>Player</th><th>Level</th><th class="n">Swings after</th><th class="n">Metrics closer to Advanced</th><th class="n">Score before → after</th></tr></thead>
+    <tbody>${S.effect.map(e => `<tr><td>${esc(e.id)}</td><td>${esc(e.level)}</td><td class="n">${e.nPost}</td><td class="n">${e.closer} of ${e.valid}</td>
+      <td class="n">${e.scoreA ?? "–"} → ${e.scoreB ?? "–"}</td></tr>`).join("")}</tbody></table></div>
+    <p class="small muted" style="margin:10px 0 0">The baseline is each player's level swings and the after-coaching swings are their Post-training swings. The target is the Advanced players' average.</p>`
+    : '<div class="empty">No after-coaching swings yet. Save them as Post-training with the same Player ID.</div>';
+
+  renderSurveySummary();
+}
+
+function renderSurveySummary(){
+  const box = $("surveySummary");
+  if (!survey.length){ box.innerHTML = '<div class="empty">No responses yet.</div>'; return; }
+  const by = lvl => survey.filter(r => !lvl || r.level === lvl);
+  const avg = (list, k) => { const m = mean(list.map(r => r.q[k])); return isNum(m) ? m.toFixed(1) : "–"; };
+  const b = by("Beginner"), a = by("Advanced"), all = by();
+  box.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>Statement</th><th class="n">Beginners (n=${b.length})</th><th class="n">Advanced (n=${a.length})</th><th class="n">All (n=${all.length})</th></tr></thead>
+    <tbody>${SURVEY_ITEMS.map((s, k) => `<tr><td>${esc(s)}</td><td class="n">${avg(b, k)}</td><td class="n">${avg(a, k)}</td><td class="n"><strong>${avg(all, k)}</strong></td></tr>`).join("")}</tbody></table></div>
+    ${survey.some(r => r.useful || r.confusing) ? `<details style="margin-top:12px"><summary class="small">Comments (${survey.filter(r => r.useful || r.confusing).length})</summary>
+      <ul class="clean small" style="margin-top:8px">${survey.filter(r => r.useful || r.confusing).map(r => `<li><b>${esc(r.id)}</b> (${esc(r.level)}): ${r.useful ? "Helped: " + esc(r.useful) + ". " : ""}${r.confusing ? "Confusing: " + esc(r.confusing) : ""}
+      <button class="btn small ghost" data-del-survey="${esc(r.id)}" style="margin-left:6px">Delete</button></li>`).join("")}</ul></details>` : ""}
+    <p class="small muted" style="margin:10px 0 0">Mean scores from 1 (strongly disagree) to 5 (strongly agree). An average under 3.5 on a statement shows where the coach needs work.</p>`;
+}
+
+function buildSurveyForm(){
+  $("svItems").innerHTML = SURVEY_ITEMS.map((s, k) => `<fieldset class="likert"><legend>${k + 1}. ${esc(s)}</legend>
+    <div class="opts"><span class="ends">Disagree</span>${[1,2,3,4,5].map(v => `<label><input type="radio" name="sv${k}" value="${v}"><span>${v}</span></label>`).join("")}<span class="ends">Agree</span></div></fieldset>`).join("");
+}
+
+function submitSurvey(e){
+  e.preventDefault();
+  const st = $("svStatus"); st.style.display = "";
+  const id = $("svId").value.trim();
+  if (!id){ st.className = "status warn"; st.textContent = "Please enter the participant ID."; return; }
+  const q = SURVEY_ITEMS.map((_, k) => { const r = document.querySelector(`input[name="sv${k}"]:checked`); return r ? Number(r.value) : null; });
+  const missing = q.map((v, k) => v ? null : k + 1).filter(Boolean);
+  if (missing.length){ st.className = "status warn"; st.textContent = `Please answer statement${missing.length > 1 ? "s" : ""} ${missing.join(", ")}.`; return; }
+  const entry = { id, level: $("svLevel").value, date: new Date().toISOString(), q, useful: $("svUseful").value.trim(), confusing: $("svConfusing").value.trim() };
+  const existed = survey.some(r => r.id === id);
+  survey = survey.filter(r => r.id !== id).concat(entry);
+  if (!persistSurvey()){ st.className = "status err"; st.textContent = "Could not save: browser storage is full or blocked."; return; }
+  st.className = "status ok"; st.textContent = `${existed ? "Updated" : "Saved"} the response for ${id}.`;
+  $("surveyForm").reset();
+  renderStudy();
+}
+
+function exportSurvey(){
+  if (!survey.length){ const st = $("svStatus"); st.style.display = ""; st.className = "status warn"; st.textContent = "No responses to export yet."; return; }
+  const head = ["participant", "level", "date", ...SURVEY_ITEMS.map((_, k) => `q${k + 1}`), "most_helpful", "confusing"];
+  const lines = [head.join(",")].concat(survey.map(r => [r.id, r.level, r.date, ...r.q, r.useful, r.confusing].map(csvCell).join(",")));
+  saveTextFile(`swingsync-questionnaire-${new Date().toISOString().slice(0, 10)}.csv`, "﻿" + lines.join("\n"), msg => { const st = $("svStatus"); st.style.display = ""; st.className = "status warn"; st.textContent = msg; });
+}
+
+function exportStudy(){
+  const S = studyAnalysis($("studySample").checked);
+  if (!S.players.length){ setBenchNote("No user-test participants to export yet."); return; }
+  const head = ["participant", "level", "height_cm", "swings", ...METRICS.map(m => m.key + "_mean"), ...METRICS.map(m => m.key + "_sd")];
+  const lines = [head.join(",")].concat(S.players.map(p => [p.id, p.level, isNum(p.height) ? p.height : "", p.clips.length,
+    ...METRICS.map(m => isNum(p.means[m.key]) ? p.means[m.key].toFixed(3) : ""), ...METRICS.map(m => isNum(p.sds[m.key]) ? p.sds[m.key].toFixed(3) : "")].map(csvCell).join(",")));
+  if (S.ready){
+    lines.push("", "metric,beginner_mean,advanced_mean,cohens_d,within_player_sd");
+    S.metrics.forEach(r => lines.push([r.key, r.mB, r.mA, r.d, r.within].map(v => isNum(v) ? v.toFixed(3) : v).map(csvCell).join(",")));
+    if (S.lopo) lines.push("", `leave_one_player_out,players_correct,${S.lopo.playerOk},of,${S.lopo.nPlayers},swing_accuracy,${S.lopo.clipAcc.toFixed(3)}`);
+  }
+  saveTextFile(`swingsync-user-test-${new Date().toISOString().slice(0, 10)}.csv`, "﻿" + lines.join("\n"), setBenchNote);
+}
+
+/* ---------------- K. Init ---------------- */
+
+function fillSelect(sel, items, selected){
+  sel.innerHTML = items.map(([v, l]) => `<option value="${esc(v)}"${v === selected ? " selected" : ""}>${esc(l)}</option>`).join("");
+}
+
+function init(){
+  loadClips();
+  fillSelect($("cmpGroup"), GROUPS.map(g => [g, g]), "Advanced");
+  fillSelect($("saveGroup"), GROUPS.map(g => [g, g]), "Beginner");
+  fillSelect($("trainMetric"), METRICS.map(m => [m.key, m.label]), "kneeStart");
+  $("tableFilter").insertAdjacentHTML("beforeend", GROUPS.map(g => `<option value="${g}">${g}</option>`).join(""));
+
+  loadProfile(); loadSurvey(); buildSurveyForm(); showProfile();
+  ["pfId", "pfHeight", "pfLevel", "pfGoal"].forEach(id => $(id).addEventListener("change", () => {
+    const hBefore = profile.heightCm;
+    readProfile();
+    if (state.frames && profile.heightCm !== hBefore) recompute(); else renderCoach();
+  }));
+  $("angleSel").addEventListener("change", () => { if (state.frames) recompute(); });
+  $("coachTarget").addEventListener("change", renderCoach);
+  $("coachBox").addEventListener("click", e => {
+    const b = e.target.closest("[data-seek]");
+    if (!b) return;
+    const vid = $("video"); vid.pause(); updatePlayBtn();
+    vid.currentTime = Number(b.dataset.seek);
+    $("stage").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"center" });
+  });
+  $("studySample").addEventListener("change", renderStudy);
+  $("studyCsvBtn").addEventListener("click", exportStudy);
+  $("surveyForm").addEventListener("submit", submitSurvey);
+  $("svExport").addEventListener("click", exportSurvey);
+  $("surveySummary").addEventListener("click", e => {
+    const id = e.target.closest("[data-del-survey]")?.dataset.delSurvey;
+    if (!id) return;
+    survey = survey.filter(r => r.id !== id); persistSurvey(); renderStudy();
+  });
+
+  const v = $("video");
+  $("fileInput").addEventListener("change", e => loadFile(e.target.files[0]));
+  const dz = $("dropzone");
+  ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("drag"); }));
+  dz.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+
+  v.addEventListener("loadedmetadata", onVideoLoaded);
+  v.addEventListener("error", () => setStatus("This video format is not supported by your browser. Try an MP4 (H.264) file.", "err"));
+  v.addEventListener("play", updatePlayBtn);
+  v.addEventListener("pause", updatePlayBtn);
+  v.addEventListener("ended", updatePlayBtn);
+  $("playBtn").addEventListener("click", () => {
+    if (state.processing) return;
+    if (v.paused){ if (v.ended) v.currentTime = 0; v.playbackRate = Number($("speedSel").value); v.play().catch(() => {}); }
+    else v.pause();
+  });
+  $("scrub").addEventListener("input", e => { if (v.duration && !state.processing){ v.pause(); v.currentTime = e.target.value / 1000 * v.duration; } });
+  $("speedSel").addEventListener("change", e => { v.playbackRate = Number(e.target.value); });
+  $("prevFrame").addEventListener("click", () => stepFrame(-1));
+  $("nextFrame").addEventListener("click", () => stepFrame(1));
+  $("analyseBtn").addEventListener("click", runAnalysis);
+  $("cancelBtn").addEventListener("click", () => { state.cancel = true; });
+  $("armSel").addEventListener("change", () => { if (state.frames) recompute(); });
+  $("figOnly").addEventListener("change", e => { $("stage").classList.toggle("figure-only", e.target.checked); drawFigure(); });
+
+  $("cmpGroup").addEventListener("change", renderCompare);
+  $("speakBtn").addEventListener("click", speakFeedback);
+  $("saveBtn").addEventListener("click", saveCurrent);
+  $("lmBtn").addEventListener("click", exportLandmarks);
+
+  $("tableFilter").addEventListener("change", renderDataset);
+  $("overlayVar").addEventListener("change", renderOverlay);
+  $("overlayIndiv").addEventListener("change", renderOverlay);
+  $("trainMetric").addEventListener("change", renderTraining);
+  $("datasetBox").addEventListener("click", e => {
+    const id = e.target.closest("[data-del]")?.dataset.del;
+    if (!id) return;
+    clips = clips.filter(c => c.id !== id); persistClips(); refreshBenchmark(); renderCompare();
+  });
+  $("sampleBtn").addEventListener("click", () => {
+    clips = clips.filter(c => c.source !== "sample").concat(generateSampleData());
+    persistClips(); refreshBenchmark(); renderCompare();
+  });
+  $("removeSampleBtn").addEventListener("click", () => {
+    clips = clips.filter(c => c.source !== "sample"); persistClips(); refreshBenchmark(); renderCompare();
+  });
+  $("csvBtn").addEventListener("click", exportCSV);
+  $("clearBtn").addEventListener("click", () => {
+    if (!clips.length) return;
+    const btn = $("clearBtn");
+    if (!btn.dataset.armed){             // first click asks, second click deletes
+      btn.dataset.armed = "1"; btn.textContent = `Click again to delete ${clips.length} clips`;
+      setTimeout(() => { delete btn.dataset.armed; btn.textContent = "Clear all"; }, 4000);
+      return;
+    }
+    delete btn.dataset.armed; btn.textContent = "Clear all";
+    clips = []; persistClips(); refreshBenchmark(); renderCompare();
+  });
+
+  let rt;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { drawCharts(); renderOverlay(); }, 120); });
+
+  resetResults();
+  refreshBenchmark();
+  requestAnimationFrame(tick);
+}
+
+// Expose the pure functions for testing in the browser console
+window.SwingSync = { getLevelModel, predictProba, analyseFrames, detectSwing, angleAt, angleAt3, fillGaps, smooth, resample, compareMetrics,
+  generateSampleData, state, recompute, recordingChecks, buildCoachPlan, coachTargets, scoreMetrics, studyAnalysis, defaultTargets };
+
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
